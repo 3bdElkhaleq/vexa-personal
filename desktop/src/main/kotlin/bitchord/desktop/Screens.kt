@@ -250,11 +250,15 @@ fun HomeScreen(app: App) {
 
     Box(Modifier.fillMaxSize()) {
         if (heroImg != null) {
-            Image(
-                heroImg, null,
-                Modifier.align(Alignment.TopCenter).width(520.dp).height(380.dp).alpha(0.55f).blur(70.dp),
-                contentScale = ContentScale.Crop,
-            )
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(430.dp)) {
+                Image(
+                    heroImg, null,
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth(0.7f).height(300.dp).alpha(0.5f).blur(90.dp),
+                    contentScale = ContentScale.Crop,
+                )
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0E0B09)))))
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF0E0B09), Color.Transparent, Color.Transparent, Color(0xFF0E0B09)))))
+            }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
             item { PageHeader(app, "Home") }
