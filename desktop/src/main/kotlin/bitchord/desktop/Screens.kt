@@ -249,7 +249,7 @@ fun HomeScreen(app: App) {
     val heroImg = rememberRemoteImage(heroUrl.sized(544))
 
     Box(Modifier.fillMaxSize()) {
-        if (heroImg != null) {
+        if (false && heroImg != null) {
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(430.dp)) {
                 Image(
                     heroImg, null,
