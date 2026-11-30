@@ -249,7 +249,7 @@ fun HomeScreen(app: App) {
     val heroImg = rememberRemoteImage(heroUrl.sized(544))
 
     Box(Modifier.fillMaxSize()) {
-        if (false && heroImg != null) {
+        if (heroImg != null && HERO_ENABLED) {
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(430.dp)) {
                 Image(
                     heroImg, null,
@@ -617,3 +617,4 @@ fun LyricsScreen(app: App) {
         }
     }
 }
+private const val HERO_ENABLED = false
