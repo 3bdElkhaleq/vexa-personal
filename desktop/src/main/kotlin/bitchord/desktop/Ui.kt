@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -252,11 +254,11 @@ fun ProgressBar(fraction: Float, onSeek: ((Float) -> Unit)?, modifier: Modifier 
 private fun Modifier.androidxPointerSeek(onSeek: (Float) -> Unit): Modifier =
     this.then(
         Modifier.pointerInput(Unit) {
-            androidx.compose.foundation.gestures.detectTapGestures { off -> onSeek((off.x / size.width).coerceIn(0f, 1f)) }
+            detectTapGestures { off -> onSeek((off.x / size.width).coerceIn(0f, 1f)) }
         },
     ).then(
         Modifier.pointerInput(Unit) {
-            androidx.compose.foundation.gestures.detectHorizontalDragGestures { change, _ ->
+            detectHorizontalDragGestures { change, _ ->
                 onSeek((change.position.x / size.width).coerceIn(0f, 1f))
             }
         },
