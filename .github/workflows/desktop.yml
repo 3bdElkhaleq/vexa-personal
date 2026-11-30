@@ -1,0 +1,62 @@
+name: Desktop (Windows)
+on:
+  workflow_dispatch:
+  push:
+    branches: [desktop]
+    paths: ['desktop/**', 'shared/**', 'settings.gradle.kts', '.github/workflows/desktop.yml']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - name: Build the app image
+        shell: bash
+        run: ./gradlew :desktop:createDistributable --no-daemon --stacktrace
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path desktop/build/compose/binaries/main/app/BitChord -DestinationPath BitChord-portable.zip
+      - name: Installer (exe)
+        continue-on-error: true
+        shell: bash
+        run: ./gradlew :desktop:packageExe --no-daemon --stacktrace
+      - name: Installer (msi)
+        continue-on-error: true
+        shell: bash
+        run: ./gradlew :desktop:packageMsi --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-windows
+          path: |
+            BitChord-portable.zip
+            desktop/build/compose/binaries/main/exe/*.exe
+            desktop/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: warn
+
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libxtst6 libxrender1 libxi6 libgl1 fonts-dejavu fonts-noto-core
+      - run: chmod +x gradlew
+      - name: Compile
+        run: ./gradlew :desktop:classes --no-daemon --stacktrace
+      - name: Run under Xvfb and take screenshots
+        env:
+          BITCHORD_SCREENSHOT_DIR: ${{ github.workspace }}/shots
+        run: timeout 180 xvfb-run -a -s "-screen 0 1440x900x24" ./gradlew :desktop:run --no-daemon || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/*.png
+          if-no-files-found: warn

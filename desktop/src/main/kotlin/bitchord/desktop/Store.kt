@@ -1,0 +1,85 @@
+package bitchord.desktop
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.music.bitchord.data.model.Song
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+
+@Serializable
+data class SongRec(
+    val videoId: String,
+    val title: String,
+    val artist: String,
+    val thumb: String? = null,
+    val duration: String? = null,
+    val artistId: String? = null,
+    val albumId: String? = null,
+    val albumName: String? = null,
+)
+
+@Serializable
+data class PlayRec(val song: SongRec, val ts: Long)
+
+@Serializable
+data class StoreData(
+    val favorites: List<SongRec> = emptyList(),
+    val history: List<PlayRec> = emptyList(),
+    val autoplay: Boolean = true,
+    val volume: Float = 0.8f,
+    val userName: String = "Ahmed",
+)
+
+fun Song.toRec() = SongRec(videoId, title, artist, thumbnailUrl, durationText, artistId, albumId, albumName)
+
+fun SongRec.toSong() = Song(
+    videoId = videoId,
+    title = title,
+    artist = artist,
+    thumbnailUrl = thumb,
+    durationText = duration,
+    artistId = artistId,
+    albumId = albumId,
+    albumName = albumName,
+)
+
+/** Local data (favorites, history, settings), kept in the user's app-data folder. */
+class Store {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
+    private val dir: File = run {
+        val base = System.getenv("APPDATA")?.takeIf { it.isNotBlank() } ?: System.getProperty("user.home")
+        File(base, "BitChord").also { it.mkdirs() }
+    }
+    private val file = File(dir, "data.json")
+
+    var data by mutableStateOf(load())
+        private set
+
+    private fun load(): StoreData = runCatching { json.decodeFromString<StoreData>(file.readText()) }
+        .getOrElse { StoreData() }
+
+    @Synchronized
+    private fun update(block: (StoreData) -> StoreData) {
+        data = block(data)
+        runCatching { file.writeText(json.encodeToString(StoreData.serializer(), data)) }
+    }
+
+    fun isFavorite(videoId: String) = data.favorites.any { it.videoId == videoId }
+
+    fun toggleFavorite(song: Song) = update { d ->
+        if (d.favorites.any { it.videoId == song.videoId }) {
+            d.copy(favorites = d.favorites.filterNot { it.videoId == song.videoId })
+        } else {
+            d.copy(favorites = listOf(song.toRec()) + d.favorites)
+        }
+    }
+
+    fun recordPlay(song: Song) = update { d ->
+        d.copy(history = (listOf(PlayRec(song.toRec(), System.currentTimeMillis())) + d.history).take(1000))
+    }
+
+    fun setAutoplay(on: Boolean) = update { it.copy(autoplay = on) }
+    fun setVolume(v: Float) = update { it.copy(volume = v) }
+}

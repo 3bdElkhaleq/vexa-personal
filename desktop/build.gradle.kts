@@ -1,0 +1,73 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.compose")
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+val osName = System.getProperty("os.name").lowercase()
+val nativeClassifier = when {
+    osName.contains("win") -> "windows-x86_64"
+    osName.contains("mac") -> "macosx-arm64"
+    else -> "linux-x86_64"
+}
+val javacvVersion = "1.5.12"
+
+dependencies {
+    // All the YouTube Music, lyrics, queue and stream logic: the same module the phone app runs.
+    implementation(project(":shared"))
+
+    implementation(compose.desktop.currentOs)
+    implementation(compose.foundation)
+    implementation(compose.material3)
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    implementation("com.squareup.okhttp3:okhttp:5.3.2")
+
+    // The shared module compiles against these and expects the application to supply them.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
+    implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
+    implementation("org.mozilla:rhino:1.8.1")
+    implementation("org.mozilla:rhino-engine:1.8.1")
+    implementation("com.google.protobuf:protobuf-javalite:4.35.0")
+    implementation("org.jsoup:jsoup:1.22.2")
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
+    implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
+
+    // Audio decoding: ffmpeg decodes whatever format YouTube serves (Opus, AAC, FLAC).
+    implementation("org.bytedeco:javacv:$javacvVersion")
+    implementation("org.bytedeco:javacpp:$javacvVersion")
+    implementation("org.bytedeco:ffmpeg:7.1.1-$javacvVersion")
+    runtimeOnly("org.bytedeco:javacpp:$javacvVersion:$nativeClassifier")
+    runtimeOnly("org.bytedeco:ffmpeg:7.1.1-$javacvVersion:$nativeClassifier")
+}
+
+compose.desktop {
+    application {
+        mainClass = "bitchord.desktop.MainKt"
+        jvmArgs += listOf("-Xmx1g", "-Dfile.encoding=UTF-8")
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            packageName = "BitChord"
+            packageVersion = "1.0.0"
+            description = "BitChord for Windows"
+            vendor = "BitChord"
+            includeAllModules = true
+            windows {
+                menuGroup = "BitChord"
+                shortcut = true
+                dirChooser = true
+                perUserInstall = true
+                iconFile.set(project.file("src/main/resources/icon.ico"))
+                upgradeUuid = "b3f2c1a4-6d57-4c0e-9a31-7e0d5b1c2f48"
+            }
+        }
+    }
+}
