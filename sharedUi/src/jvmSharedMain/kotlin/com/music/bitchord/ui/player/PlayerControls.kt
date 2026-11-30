@@ -228,9 +228,9 @@ internal fun PlayerScrubber(
     transitionWindow: ClosedFloatingPointRange<Float>?,
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
-    centerLabel: @Composable BoxScope.() -> Unit = {},
     /** Draw the seek bar as a curved arc with a glass thumb instead of the flat hairline. */
     arc: Boolean = false,
+    centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
     val shown = shown()
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
