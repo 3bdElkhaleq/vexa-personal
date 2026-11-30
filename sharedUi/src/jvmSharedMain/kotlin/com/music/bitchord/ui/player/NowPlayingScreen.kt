@@ -4626,6 +4626,7 @@ fun NowPlayingScreen(
                             ?.let { it.start..it.end },
                         onScrub = onScrub,
                         onScrubFinished = onScrubFinished,
+                        arc = true,
                     ) {
                         PlaybackQualityLabel(
                             song = song,
