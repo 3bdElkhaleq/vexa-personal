@@ -63,15 +63,19 @@ fun main() {
                         File(shotDir).mkdirs()
                         fun shot(name: String) {
                             runCatching {
-                                val img = Robot().createScreenCapture(window.bounds)
+                                val cp = window.contentPane
+                                val img = Robot().createScreenCapture(java.awt.Rectangle(cp.locationOnScreen, cp.size))
                                 ImageIO.write(img, "png", File(shotDir, "$name.png"))
                             }
                         }
                         delay(30_000); shot("1-home")
                         app.search("daft punk"); delay(12_000); shot("2-search")
                         app.back()
-                        app.go(Route.Detail("MPREb_4pL8gzRtw1p", "Discovery", null)); delay(12_000); shot("3-detail")
+                        app.go(Route.Detail("MPREb_4pL8gzRtw1p", "", null)); delay(12_000); shot("3-detail")
                         app.go(Route.Library); delay(2_000); shot("4-library")
+                        app.home()
+                        app.player.playRadio(com.music.bitchord.data.model.Song(videoId = "FGBhQbmPwH8", title = "One More Time", artist = "Daft Punk", thumbnailUrl = "https://i.ytimg.com/vi/FGBhQbmPwH8/hqdefault.jpg"))
+                        delay(15_000); shot("6-now-playing")
                         app.go(Route.Queue); delay(2_000); shot("5-queue")
                         kotlin.system.exitProcess(0)
                     }

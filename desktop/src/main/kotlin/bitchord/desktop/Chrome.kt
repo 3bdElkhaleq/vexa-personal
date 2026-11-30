@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -75,6 +76,7 @@ fun Sidebar(app: App, modifier: Modifier) {
             NavItem(Ic.Library, "Your library", route is Route.Library) { app.go(Route.Library) }
             NavItem(Ic.Heart, "Favorites  ${data.favorites.size}", false) { app.go(Route.Library) }
             Label("RECENT", 10.sp, C.faint, FontWeight.SemiBold, Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp))
+            Column(Modifier.weight(1f).fillMaxWidth().clipToBounds(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             data.history.map { it.song }.distinctBy { it.videoId }.take(4).forEach { rec ->
                 Clickable(Modifier.fillMaxWidth(), onClick = { app.player.playRadio(rec.toSong()) }) { hov ->
                     Row(
@@ -89,7 +91,7 @@ fun Sidebar(app: App, modifier: Modifier) {
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AE9783C))
                     .border(BorderStroke(1.dp, Color(0x33E9783C)), RoundedCornerShape(12.dp)).padding(12.dp),
