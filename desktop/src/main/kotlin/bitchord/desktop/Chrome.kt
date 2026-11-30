@@ -101,15 +101,20 @@ fun Sidebar(app: App, modifier: Modifier) {
                 }
                 Label("Keeps similar music playing when the queue ends.", 11.sp, C.muted, maxLines = 2)
             }
+            if (app.signInStatus.isNotEmpty()) Label(app.signInStatus, 10.sp, C.muted, maxLines = 3)
+            val acc = app.account
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val name = if (app.signedIn) (acc?.name ?: "Signed in") else data.userName
                 Box(Modifier.size(30.dp).clip(CircleShape).background(C.accent), contentAlignment = Alignment.Center) {
-                    Label(data.userName.take(1).uppercase(), 13.sp, Color.White, FontWeight.Bold)
+                    Label(name.take(1).uppercase(), 13.sp, Color.White, FontWeight.Bold)
                 }
-                Column {
-                    Label(data.userName, 12.sp, C.text, FontWeight.Medium)
-                    Label("Guest session", 10.sp, C.muted)
+                Column(Modifier.weight(1f)) {
+                    Label(name, 12.sp, C.text, FontWeight.Medium, maxLines = 1)
+                    Label(if (app.signedIn) (acc?.email ?: "YouTube Music") else "Guest session", 10.sp, C.muted, maxLines = 1)
                 }
             }
+            if (app.signedIn) PrimaryButton("Sign out", Ic.Back, onClick = { app.signOut() })
+            else PrimaryButton("Sign in with Google", Ic.Heart, onClick = { app.signIn() })
         }
     }
 }

@@ -529,7 +529,9 @@ fun LibraryScreen(app: App) {
     var tab by remember { mutableStateOf(0) }
     val favs = app.store.data.favorites.map { it.toSong() }
     val recent = app.store.data.history.map { it.song.toSong() }.distinctBy { it.videoId }
-    val list = if (tab == 0) favs else recent
+    val liked = app.ytLibrary?.likedSongs.orEmpty()
+    val list = when (tab) { 0 -> favs; 1 -> recent; else -> liked }
+    val label = when (tab) { 0 -> "Favorites"; 1 -> "Recently played"; else -> "Liked on YouTube Music" }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PageHeader(app, "Library") }
         item { Label("Your library", 32.sp, C.text, FontWeight.SemiBold) }
@@ -537,12 +539,13 @@ fun LibraryScreen(app: App) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Chip("Favorites (${favs.size})", tab == 0) { tab = 0 }
                 Chip("Recently played", tab == 1) { tab = 1 }
+                if (app.signedIn) Chip("YouTube Music likes (${liked.size})", tab == 2) { tab = 2 }
                 Spacer(Modifier.weight(1f))
-                PrimaryButton("Play all", Ic.Play, onClick = { if (list.isNotEmpty()) app.player.playContext(list, 0, if (tab == 0) "Favorites" else "Recently played") })
+                PrimaryButton("Play all", Ic.Play, onClick = { if (list.isNotEmpty()) app.player.playContext(list, 0, label) })
             }
         }
         if (list.isEmpty()) item { Loading(if (tab == 0) "Tap the heart on a song to save it here" else "Songs you play show up here") }
-        itemsIndexed(list) { i, s -> SongRow(s, app, i + 1) { app.player.playContext(list, i, if (tab == 0) "Favorites" else "Recently played") } }
+        itemsIndexed(list) { i, s -> SongRow(s, app, i + 1) { app.player.playContext(list, i, label) } }
     }
 }
 

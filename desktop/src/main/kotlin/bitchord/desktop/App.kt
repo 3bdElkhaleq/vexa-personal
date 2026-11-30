@@ -15,6 +15,10 @@ import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.music.bitchord.data.innertube.Innertube
+import com.music.bitchord.data.model.Account
+import com.music.bitchord.data.model.LibraryPage
+import java.io.File
 
 sealed interface Route {
     data object Home : Route
@@ -30,6 +34,43 @@ class App(val scope: CoroutineScope) {
     val player = Player(scope, store)
     val stack = mutableStateListOf<Route>(Route.Home)
     val route: Route get() = stack.last()
+
+    // ---- Google account (same YouTube Music session approach as the phone app)
+    private val sessionFile = File(store.dir, "session.txt")
+    var account by mutableStateOf<Account?>(null)
+    var signedIn by mutableStateOf(false)
+    var signInStatus by mutableStateOf("")
+    var ytLibrary by mutableStateOf<LibraryPage?>(null)
+
+    init {
+        val c = runCatching { sessionFile.readText().trim() }.getOrNull()
+        if (!c.isNullOrEmpty() && hasApiSid(c)) { Innertube.cookie = c; signedIn = true; refreshAccount() }
+    }
+
+    private fun refreshAccount() {
+        scope.launch(Dispatchers.IO) {
+            YtMusicRepository.account().onSuccess { account = it }
+            YtMusicRepository.library().onSuccess { ytLibrary = it }
+        }
+    }
+
+    fun signIn() {
+        SignIn.start(store.dir, { signInStatus = it }) { cookie ->
+            if (cookie != null) {
+                runCatching { sessionFile.writeText(cookie) }
+                Innertube.cookie = cookie
+                signedIn = true
+                signInStatus = ""
+                refreshAccount()
+            }
+        }
+    }
+
+    fun signOut() {
+        runCatching { sessionFile.delete() }
+        Innertube.cookie = null
+        signedIn = false; account = null; ytLibrary = null
+    }
 
     var lyrics by mutableStateOf<List<LyricLine>?>(null)
     var lyricsLoading by mutableStateOf(false)

@@ -48,7 +48,7 @@ fun SongRec.toSong() = Song(
 /** Local data (favorites, history, settings), kept in the user's app-data folder. */
 class Store {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
-    private val dir: File = run {
+    val dir: File = run {
         val base = System.getenv("APPDATA")?.takeIf { it.isNotBlank() } ?: System.getProperty("user.home")
         File(base, "BitChord").also { it.mkdirs() }
     }

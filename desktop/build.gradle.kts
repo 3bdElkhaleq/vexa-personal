@@ -42,6 +42,9 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
 
     // Audio decoding: ffmpeg decodes whatever format YouTube serves (Opus, AAC, FLAC).
+    // Embedded Chromium for the Google sign-in window.
+    implementation("me.friwi:jcefmaven:146.0.10")
+
     implementation("org.bytedeco:javacv:$javacvVersion")
     implementation("org.bytedeco:javacpp:$javacvVersion")
     implementation("org.bytedeco:ffmpeg:7.1.1-$javacvVersion")
@@ -52,7 +55,13 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "bitchord.desktop.MainKt"
-        jvmArgs += listOf("-Xmx1g", "-Dfile.encoding=UTF-8")
+        jvmArgs += listOf(
+            "-Xmx1g", "-Dfile.encoding=UTF-8",
+            "--add-opens=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED",
+            "--add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED",
+            "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED",
+        )
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "BitChord"
