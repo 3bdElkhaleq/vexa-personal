@@ -4463,6 +4463,9 @@ private fun BitChordApp(
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             modifier = Modifier.fillMaxWidth(),
                             autoMixArtwork = miniArtwork,
+                            progress = {
+                                if (player.durationMs > 0) player.position.positionMs.toFloat() / player.durationMs.toFloat() else 0f
+                            },
                         )
                         Spacer(Modifier.height(8.dp))
                     }

@@ -38,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -370,6 +374,8 @@ fun MiniPlayer(
     animationsActive: Boolean = true,
     modifier: Modifier = Modifier,
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
+    /** Playback progress 0..1, read at draw time; drawn as a thin line along the bar's bottom edge. */
+    progress: () -> Float = { 0f },
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -414,6 +420,26 @@ fun MiniPlayer(
                 },
             )
             .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .drawBehind {
+                val frac = progress().coerceIn(0f, 1f)
+                if (frac > 0f) {
+                    val inset = size.height / 2f
+                    val h = 2.dp.toPx()
+                    val trackW = size.width - inset * 1.2f
+                    val x0 = inset * 0.6f
+                    val y = size.height - h - 1.dp.toPx()
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.14f),
+                        topLeft = Offset(x0, y), size = Size(trackW, h),
+                        cornerRadius = CornerRadius(h / 2f),
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.85f),
+                        topLeft = Offset(x0, y), size = Size(trackW * frac, h),
+                        cornerRadius = CornerRadius(h / 2f),
+                    )
+                }
+            }
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.

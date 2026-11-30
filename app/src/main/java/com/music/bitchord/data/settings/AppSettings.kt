@@ -206,7 +206,7 @@ object AppSettings {
      * to assume.
      */
     val audioQualityWifi = MutableStateFlow(AudioQuality.LOSSLESS)
-    val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)
+    val audioQualityCellular = MutableStateFlow(AudioQuality.MEDIUM)
 
     /** Allowed duration difference when replacing a playing stream with one from a source. */
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
@@ -602,6 +602,12 @@ object AppSettings {
      */
     val canvasOverCellular = MutableStateFlow(false)
 
+    /**
+     * Data saver: on mobile data, cap streaming at Medium and do not download
+     * whole upcoming tracks ahead of time. Wi-Fi is untouched.
+     */
+    val dataSaver = MutableStateFlow(true)
+
     val disableSpotifyCanvas = MutableStateFlow(false)
 
     /** Automatically collapses the lower controls after Spotify Canvas settles. */
@@ -964,7 +970,9 @@ object AppSettings {
         metered: Boolean?,
         override: AudioQuality?,
     ): AudioQuality {
-        val chosen = if (metered == true) cellular else wifi
+        val chosen = if (metered == true) {
+            if (dataSaver.value && cellular.ordinal > AudioQuality.MEDIUM.ordinal) AudioQuality.MEDIUM else cellular
+        } else wifi
         val cap = override ?: return chosen
         return if (chosen.ordinal > cap.ordinal) cap else chosen
     }
@@ -1043,7 +1051,7 @@ object AppSettings {
     private fun readAll() {
         migrateSingleQuality()
         audioQualityWifi.value = readQuality(KEY_QUALITY_WIFI)
-        audioQualityCellular.value = readQuality(KEY_QUALITY_CELLULAR)
+        audioQualityCellular.value = readQuality(KEY_QUALITY_CELLULAR, AudioQuality.MEDIUM)
         upgradeLengthSlackSeconds.value = prefs.getInt(
             KEY_UPGRADE_LENGTH_SLACK_SECONDS,
             DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS,
@@ -1146,6 +1154,7 @@ object AppSettings {
         }
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
+        dataSaver.value = prefs.getBoolean(KEY_DATA_SAVER, true)
         disableSpotifyCanvas.value = prefs.getBoolean(KEY_DISABLE_SPOTIFY_CANVAS, false)
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
         prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
@@ -1273,9 +1282,9 @@ object AppSettings {
             .apply()
     }
 
-    private fun readQuality(key: String): AudioQuality {
-        val stored = prefs.getString(key, null) ?: return AudioQuality.LOSSLESS
-        return runCatching { AudioQuality.valueOf(stored) }.getOrDefault(AudioQuality.LOSSLESS)
+    private fun readQuality(key: String, default: AudioQuality = AudioQuality.LOSSLESS): AudioQuality {
+        val stored = prefs.getString(key, null) ?: return default
+        return runCatching { AudioQuality.valueOf(stored) }.getOrDefault(default)
     }
 
     /**
@@ -1808,6 +1817,11 @@ object AppSettings {
     fun setAnimatedCanvas(value: Boolean) {
         animatedCanvas.value = value
         prefs.edit().putBoolean(KEY_ANIMATED_CANVAS, value).apply()
+    }
+
+    fun setDataSaver(value: Boolean) {
+        dataSaver.value = value
+        prefs.edit().putBoolean(KEY_DATA_SAVER, value).apply()
     }
 
     fun setCanvasOverCellular(value: Boolean) {
@@ -2479,6 +2493,7 @@ object AppSettings {
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"
+    private const val KEY_DATA_SAVER = "data_saver"
     private const val KEY_DISABLE_SPOTIFY_CANVAS = "disable_spotify_canvas"
     private const val KEY_SPOTIFY_CANVAS_AUTO_HIDE = "spotify_canvas_auto_hide"
     private const val KEY_PRIORITIZE_SPOTIFY_CANVAS = "prioritize_spotify_canvas"
