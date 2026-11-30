@@ -83,7 +83,7 @@ fun SearchBox(app: App, initial: String = "", big: Boolean, selectedFilter: Sear
     val go = { app.search(text, selectedFilter) }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Color(0xCC15110F))
+            .background(Color(0x24FFFFFF))
             .border(BorderStroke(1.dp, C.border), RoundedCornerShape(18.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(if (big) 28.dp else 10.dp),
@@ -174,7 +174,7 @@ fun MiniRow(item: ShelfItem, app: App, modifier: Modifier = Modifier) {
     Clickable(modifier, onClick = { app.open(item) }) { hov ->
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(if (hov) Color(0xFF1E1916) else Color(0xCC15110F))
+                .background(if (hov) Color(0x38FFFFFF) else Color(0x24FFFFFF))
                 .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp))
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -195,7 +195,7 @@ fun BrowseCard(item: BrowseItem, app: App, modifier: Modifier = Modifier) {
     Clickable(modifier, onClick = { app.open(item) }) { hov ->
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(if (hov) Color(0xFF1E1916) else Color(0xCC15110F))
+                .background(if (hov) Color(0x38FFFFFF) else Color(0x24FFFFFF))
                 .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp))
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -338,7 +338,7 @@ private fun QuickCards(app: App, shelves: List<HomeShelf>) {
             Clickable(Modifier.weight(1f), onClick = q.act) { hov ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(if (hov) Color(0xFF211B18) else Color(0xCC15110F))
+                        .background(if (hov) Color(0x38FFFFFF) else Color(0x24FFFFFF))
                         .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

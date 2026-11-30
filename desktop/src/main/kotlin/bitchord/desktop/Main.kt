@@ -24,6 +24,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
@@ -90,14 +94,12 @@ private fun Root(app: App) {
     LaunchedEffect(Unit) {
         snapshotFlow { app.player.current?.videoId }.collect { app.loadLyrics(app.player.current) }
     }
-    Box(
-        Modifier.fillMaxSize().background(C.bg).background(
-            Brush.radialGradient(
-                listOf(Color(0xFF3B1E10), Color(0x00000000)),
-                center = Offset(900f, 60f), radius = 900f,
-            ),
-        ),
-    ) {
+    Box(Modifier.fillMaxSize().background(C.bg)) {
+        // Colored light blobs behind the frosted panels give the glass something to refract.
+        Box(Modifier.offset(700.dp, (-160).dp).size(620.dp).blur(140.dp).background(Color(0xCCE9783C), CircleShape))
+        Box(Modifier.offset((-120).dp, 380.dp).size(560.dp).blur(140.dp).background(Color(0xAA8A3FD0), CircleShape))
+        Box(Modifier.offset(1000.dp, 460.dp).size(520.dp).blur(140.dp).background(Color(0x992E7BE0), CircleShape))
+        Box(Modifier.offset(380.dp, 560.dp).size(420.dp).blur(130.dp).background(Color(0x88D0386A), CircleShape))
         Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
             Sidebar(app, Modifier.width(236.dp).fillMaxHeight())
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))) {
