@@ -1478,7 +1478,9 @@ object AudioCache {
                 // Safe to fill for the same reason in both cases: either nothing
                 // outranks YouTube and read-ahead is the only writer, or a
                 // source has been pinned and every writer now resolves to it.
-                val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube
+                val dataSaverHold = com.music.bitchord.data.settings.AppSettings.dataSaver.value &&
+                    com.music.bitchord.data.settings.AppSettings.meteredConnection.value == true
+                val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube && !dataSaverHold
                 if (cacheBytes) {
                     launch(TrackLog.about(next)) {
                         delay(PREFETCH_DELAY_MS)
