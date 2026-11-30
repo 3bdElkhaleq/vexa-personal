@@ -106,6 +106,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
@@ -2427,13 +2429,13 @@ internal fun ArcSlider(
             .fillMaxWidth()
             .height(64.dp)
             .pointerInput(Unit) {
-                androidx.compose.foundation.gestures.detectTapGestures { offset ->
+                detectTapGestures { offset ->
                     onValueChange((offset.x / size.width).coerceIn(0f, 1f))
                     onValueChangeFinished()
                 }
             }
             .pointerInput(Unit) {
-                androidx.compose.foundation.gestures.detectDragGestures(
+                detectDragGestures(
                     onDragStart = { offset -> onValueChange((offset.x / size.width).coerceIn(0f, 1f)) },
                     onDragEnd = { onValueChangeFinished() },
                     onDragCancel = { onValueChangeFinished() },
