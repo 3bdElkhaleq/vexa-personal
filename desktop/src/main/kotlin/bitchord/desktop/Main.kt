@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.window.Window
@@ -44,7 +45,7 @@ fun main() {
         if (level == 'E' || level == 'W') System.err.println("[$level/$tag] $message ${error ?: ""}")
     }
     application {
-        val state = rememberWindowState(size = DpSize(1440.dp, 900.dp))
+        val state = rememberWindowState(size = if (System.getenv("BITCHORD_SCREENSHOT_DIR") != null) DpSize(1340.dp, 780.dp) else DpSize(1440.dp, 900.dp))
         Window(
             onCloseRequest = ::exitApplication,
             title = "BitChord",
@@ -96,10 +97,10 @@ private fun Root(app: App) {
     }
     Box(Modifier.fillMaxSize().background(C.bg)) {
         // Colored light blobs behind the frosted panels give the glass something to refract.
-        Box(Modifier.offset(700.dp, (-160).dp).size(620.dp).blur(140.dp).background(Color(0xCCE9783C), CircleShape))
-        Box(Modifier.offset((-120).dp, 380.dp).size(560.dp).blur(140.dp).background(Color(0xAA8A3FD0), CircleShape))
-        Box(Modifier.offset(1000.dp, 460.dp).size(520.dp).blur(140.dp).background(Color(0x992E7BE0), CircleShape))
-        Box(Modifier.offset(380.dp, 560.dp).size(420.dp).blur(130.dp).background(Color(0x88D0386A), CircleShape))
+        Box(Modifier.offset(700.dp, (-160).dp).size(620.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xCCE9783C), CircleShape))
+        Box(Modifier.offset((-120).dp, 380.dp).size(560.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xAA8A3FD0), CircleShape))
+        Box(Modifier.offset(1000.dp, 460.dp).size(520.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0x992E7BE0), CircleShape))
+        Box(Modifier.offset(380.dp, 560.dp).size(420.dp).blur(130.dp, BlurredEdgeTreatment.Unbounded).background(Color(0x88D0386A), CircleShape))
         Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
             Sidebar(app, Modifier.width(236.dp).fillMaxHeight())
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))) {
