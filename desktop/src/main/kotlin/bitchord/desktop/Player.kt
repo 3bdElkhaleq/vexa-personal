@@ -116,13 +116,13 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         seekReq = t
     }
 
-    fun setVolume(v: Float) {
+    fun changeVolume(v: Float) {
         volume = v.coerceIn(0f, 1f)
         vol = volume
         store.setVolume(volume)
     }
 
-    fun setAutoplay(on: Boolean) {
+    fun changeAutoplay(on: Boolean) {
         autoplay = on
         store.setAutoplay(on)
         if (on) maybeFillAutoplay()

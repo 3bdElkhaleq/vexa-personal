@@ -554,7 +554,7 @@ fun QueueScreen(app: App) {
                 Label("Up next", 32.sp, C.text, FontWeight.SemiBold, Modifier.weight(1f))
                 Label("AutoPlay", 12.sp, C.muted)
                 Spacer(Modifier.width(8.dp))
-                Toggle(p.autoplay) { p.setAutoplay(it) }
+                Toggle(p.autoplay) { p.changeAutoplay(it) }
             }
         }
         if (p.queue.isEmpty()) item { Loading("The queue is empty") }

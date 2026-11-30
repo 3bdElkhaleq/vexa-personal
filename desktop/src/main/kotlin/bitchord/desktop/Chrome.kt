@@ -97,7 +97,7 @@ fun Sidebar(app: App, modifier: Modifier) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label("AutoPlay", 12.sp, C.text, FontWeight.SemiBold, Modifier.weight(1f))
-                    Toggle(app.player.autoplay) { app.player.setAutoplay(it) }
+                    Toggle(app.player.autoplay) { app.player.changeAutoplay(it) }
                 }
                 Label("Keeps similar music playing when the queue ends.", 11.sp, C.muted, maxLines = 2)
             }
@@ -186,7 +186,7 @@ private fun NowPlayingPanel(app: App) {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Ic.Volume, C.muted, 16.dp)
-                ProgressBar(p.volume, onSeek = { p.setVolume(it) }, modifier = Modifier.weight(1f), height = 3.dp)
+                ProgressBar(p.volume, onSeek = { p.changeVolume(it) }, modifier = Modifier.weight(1f), height = 3.dp)
             }
             p.error?.let { Label("Playback problem: $it", 11.sp, Color(0xFFE5675A), maxLines = 3) }
         }
