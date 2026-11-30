@@ -105,6 +105,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
@@ -228,6 +229,8 @@ internal fun PlayerScrubber(
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
     centerLabel: @Composable BoxScope.() -> Unit = {},
+    /** Draw the seek bar as a curved arc with a glass thumb instead of the flat hairline. */
+    arc: Boolean = false,
 ) {
     val shown = shown()
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
@@ -242,7 +245,13 @@ internal fun PlayerScrubber(
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     Column(Modifier.fillMaxWidth()) {
         val ink = sliderInk()
-        ThinSlider(
+        if (arc) ArcSlider(
+            value = shown,
+            onValueChange = onScrub,
+            onValueChangeFinished = onScrubFinished,
+            activeColor = ink?.active ?: Color.White.copy(alpha = 0.95f),
+            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+        ) else ThinSlider(
             value = shown,
             onValueChange = onScrub,
             onValueChangeFinished = onScrubFinished,
@@ -2396,4 +2405,68 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
     TrackAnalysisState.ANALYSING -> stringResource(Res.string.analysis_in_progress)
     TrackAnalysisState.WAITING -> stringResource(Res.string.waiting)
     TrackAnalysisState.FAILED -> stringResource(Res.string.failed)
+}
+
+
+/**
+ * A curved seek bar: a shallow downward arc across the width, a filled part up
+ * to the playhead and a frosted-glass thumb. Tap or drag anywhere along it.
+ */
+@Composable
+internal fun ArcSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    activeColor: Color,
+    inactiveColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val frac = value.coerceIn(0f, 1f)
+    androidx.compose.foundation.Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .pointerInput(Unit) {
+                androidx.compose.foundation.gestures.detectTapGestures { offset ->
+                    onValueChange((offset.x / size.width).coerceIn(0f, 1f))
+                    onValueChangeFinished()
+                }
+            }
+            .pointerInput(Unit) {
+                androidx.compose.foundation.gestures.detectDragGestures(
+                    onDragStart = { offset -> onValueChange((offset.x / size.width).coerceIn(0f, 1f)) },
+                    onDragEnd = { onValueChangeFinished() },
+                    onDragCancel = { onValueChangeFinished() },
+                ) { change, _ ->
+                    change.consume()
+                    onValueChange((change.position.x / size.width).coerceIn(0f, 1f))
+                }
+            },
+    ) {
+        val padX = 18.dp.toPx()
+        val x0 = padX
+        val x1 = size.width - padX
+        val y0 = 10.dp.toPx()
+        val cy = 2f * (size.height - 22.dp.toPx()) - y0
+        val track = androidx.compose.ui.graphics.Path().apply {
+            moveTo(x0, y0)
+            quadraticBezierTo((x0 + x1) / 2f, cy, x1, y0)
+        }
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 4.dp.toPx(),
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawPath(track, inactiveColor, style = stroke)
+        val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(track, false) }
+        val len = measure.length
+        val done = androidx.compose.ui.graphics.Path()
+        measure.getSegment(0f, len * frac, done, true)
+        drawPath(done, activeColor, style = stroke)
+        val pos = measure.getPosition(len * frac)
+        drawCircle(Color.White.copy(alpha = 0.28f), radius = 13.dp.toPx(), center = pos)
+        drawCircle(
+            Color.White.copy(alpha = 0.9f), radius = 13.dp.toPx(), center = pos,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+        )
+    }
 }
