@@ -47,7 +47,7 @@ fun Sidebar(app: App, modifier: Modifier) {
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(painterResource("icon.png"), null, Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)))
                 Column {
-                    Label("BitChord", 14.sp, C.text, FontWeight.SemiBold)
+                    Label("Vexa", 14.sp, C.text, FontWeight.SemiBold)
                     Label("for Windows", 11.sp, C.muted)
                 }
             }
@@ -93,8 +93,8 @@ fun Sidebar(app: App, modifier: Modifier) {
             }
             }
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AE9783C))
-                    .border(BorderStroke(1.dp, Color(0x33E9783C)), RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x1AE89F6E))
+                    .border(BorderStroke(1.dp, Color(0x33E89F6E)), RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -159,7 +159,7 @@ private fun NowPlayingPanel(app: App) {
                 Label("Now playing", 12.sp, C.muted, modifier = Modifier.weight(1f))
                 Label(p.sourceName ?: "", 11.sp, C.accent)
             }
-            Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF241D1A))) {
+            Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF23253F))) {
                 if (song != null) Art(song.thumbnailUrl, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), 544)
                 else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Ic.Note, C.faint, 40.dp) }
                 if (p.loading) {
@@ -184,9 +184,9 @@ private fun NowPlayingPanel(app: App) {
                 IconButton(Ic.Prev, { p.previous() }, C.text, 20.dp, 40.dp)
                 Clickable(onClick = { p.togglePlay() }) { hov ->
                     Box(
-                        Modifier.size(48.dp).clip(CircleShape).background(if (hov) Color.White else Color(0xFFF2EEEA)),
+                        Modifier.size(48.dp).clip(CircleShape).background(if (hov) Color.White else Color(0xFFE89F6E)),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(if (p.playing) Ic.Pause else Ic.Play, Color(0xFF14110F), 22.dp) }
+                    ) { Icon(if (p.playing) Ic.Pause else Ic.Play, Color(0xFF1C1E3A), 22.dp) }
                 }
                 IconButton(Ic.Next, { p.next() }, C.text, 20.dp, 40.dp)
                 IconButton(Ic.Lyrics, { app.go(Route.Lyrics) }, C.muted, 18.dp)

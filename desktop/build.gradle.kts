@@ -64,13 +64,13 @@ compose.desktop {
         )
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
-            packageName = "BitChord"
+            packageName = "Vexa"
             packageVersion = "1.0.0"
-            description = "BitChord for Windows"
-            vendor = "BitChord"
+            description = "Vexa for Windows"
+            vendor = "Vexa"
             includeAllModules = true
             windows {
-                menuGroup = "BitChord"
+                menuGroup = "Vexa"
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true

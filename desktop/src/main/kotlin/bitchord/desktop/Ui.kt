@@ -47,15 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object C {
-    val bg = Color(0xFF0B0908)
-    val panel = Color(0xFF151210)
-    val panelHi = Color(0xFF1D1815)
+    val bg = Color(0xFF14152E)
+    val panel = Color(0xFF1C1E3A)
+    val panelHi = Color(0xFF262842)
     val border = Color(0x1FFFFFFF)
-    val text = Color(0xFFF4EFEB)
-    val muted = Color(0xFFC2B8B0)
-    val faint = Color(0xFF948A84)
-    val accent = Color(0xFFE9783C)
-    val accentSoft = Color(0x33E9783C)
+    val text = Color(0xFFF7E6C4)
+    val muted = Color(0xFFC9B3AE)
+    val faint = Color(0xFF9B8A95)
+    val accent = Color(0xFFE89F6E)
+    val accentSoft = Color(0x33E89F6E)
     val green = Color(0xFF58C27D)
 }
 
@@ -197,7 +197,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Clickable(onClick = onClick) { hov ->
         Box(
             Modifier.clip(RoundedCornerShape(50))
-                .background(if (selected) Color(0xFF2C2420) else if (hov) Color(0x14FFFFFF) else Color.Transparent)
+                .background(if (selected) Color(0xFF322B52) else if (hov) Color(0x14FFFFFF) else Color.Transparent)
                 .border(BorderStroke(1.dp, if (selected) Color(0x33FFFFFF) else C.border), RoundedCornerShape(50))
                 .padding(horizontal = 12.dp, vertical = 5.dp),
         ) { Label(text, 12.sp, if (selected) C.text else C.muted) }
@@ -209,13 +209,13 @@ fun PrimaryButton(text: String, ic: Ic? = null, onClick: () -> Unit, modifier: M
     Clickable(modifier, onClick) { hov ->
         Row(
             Modifier.clip(RoundedCornerShape(12.dp))
-                .background(if (dark) (if (hov) Color(0xFF332A25) else Color(0xFF28201C)) else (if (hov) Color(0xFFFFFFFF) else Color(0xFFF2EEEA)))
+                .background(if (dark) (if (hov) Color(0xFF432F52) else Color(0xFF31264A)) else (if (hov) Color(0xFFFFFFFF) else Color(0xFFE89F6E)))
                 .padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (ic != null) Icon(ic, if (dark) C.text else Color(0xFF14110F), 16.dp)
-            Label(text, 13.sp, if (dark) C.text else Color(0xFF14110F), FontWeight.SemiBold)
+            if (ic != null) Icon(ic, if (dark) C.text else Color(0xFF1C1E3A), 16.dp)
+            Label(text, 13.sp, if (dark) C.text else Color(0xFF1C1E3A), FontWeight.SemiBold)
         }
     }
 }

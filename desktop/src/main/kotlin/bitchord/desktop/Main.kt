@@ -48,7 +48,7 @@ fun main() {
         val state = rememberWindowState(size = if (System.getenv("BITCHORD_SCREENSHOT_DIR") != null) DpSize(1340.dp, 780.dp) else DpSize(1440.dp, 900.dp))
         Window(
             onCloseRequest = ::exitApplication,
-            title = "BitChord",
+            title = "Vexa",
             state = state,
             icon = painterResource("icon.png"),
         ) {
@@ -97,10 +97,10 @@ private fun Root(app: App) {
     }
     Box(Modifier.fillMaxSize().background(C.bg)) {
         // Colored light blobs behind the frosted panels give the glass something to refract.
-        Box(Modifier.offset(700.dp, (-160).dp).size(620.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xCCE9783C), CircleShape))
-        Box(Modifier.offset((-120).dp, 380.dp).size(560.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xAA8A3FD0), CircleShape))
-        Box(Modifier.offset(1000.dp, 460.dp).size(520.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0x992E7BE0), CircleShape))
-        Box(Modifier.offset(380.dp, 560.dp).size(420.dp).blur(130.dp, BlurredEdgeTreatment.Unbounded).background(Color(0x88D0386A), CircleShape))
+        Box(Modifier.offset(700.dp, (-160).dp).size(620.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xCCE89F6E), CircleShape))
+        Box(Modifier.offset((-120).dp, 380.dp).size(560.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xAA6D324F), CircleShape))
+        Box(Modifier.offset(1000.dp, 460.dp).size(520.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0x99B85C4A), CircleShape))
+        Box(Modifier.offset(380.dp, 560.dp).size(420.dp).blur(130.dp, BlurredEdgeTreatment.Unbounded).background(Color(0x8840263A), CircleShape))
         Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
             Sidebar(app, Modifier.width(236.dp).fillMaxHeight())
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))) {

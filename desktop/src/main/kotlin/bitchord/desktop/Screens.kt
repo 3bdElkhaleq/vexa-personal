@@ -157,13 +157,13 @@ fun PosterCard(item: ShelfItem, app: App, modifier: Modifier = Modifier, tall: B
             )
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Label(item.title, 14.sp, Color.White, FontWeight.SemiBold)
-                Label(item.subtitle, 11.sp, Color(0xFFD6CCC5))
+                Label(item.subtitle, 11.sp, Color(0xFFD8C4B2))
             }
             if (hov) {
                 Box(
                     Modifier.align(Alignment.Center).size(44.dp).clip(CircleShape).background(Color(0xE6FFFFFF)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Ic.Play, Color(0xFF14110F), 20.dp) }
+                ) { Icon(Ic.Play, Color(0xFF1C1E3A), 20.dp) }
             }
         }
     }
@@ -228,7 +228,7 @@ fun ErrorBox(message: String, retry: () -> Unit) {
 fun PageHeader(app: App, crumb: String) {
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (app.stack.size > 1) IconButton(Ic.Back, { app.back() }, C.text, 18.dp, 32.dp)
-        Label("BitChord", 12.sp, C.muted)
+        Label("Vexa", 12.sp, C.muted)
         Label("/", 12.sp, C.faint)
         Label(crumb, 12.sp, C.text)
     }
@@ -256,8 +256,8 @@ fun HomeScreen(app: App) {
                     Modifier.align(Alignment.TopCenter).fillMaxWidth(0.7f).height(300.dp).alpha(0.5f).blur(90.dp),
                     contentScale = ContentScale.Crop,
                 )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0E0B09)))))
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF0E0B09), Color.Transparent, Color.Transparent, Color(0xFF0E0B09)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF14152E)))))
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF14152E), Color.Transparent, Color.Transparent, Color(0xFF14152E)))))
             }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -609,7 +609,7 @@ fun LyricsScreen(app: App) {
                         Clickable(onClick = { app.player.seekTo(l.timeMs) }) {
                             Label(
                                 l.text.ifBlank { "..." }, 26.sp,
-                                if (i == active) C.text else if (i < active) Color(0xFF6E645E) else Color(0xFF8C817A),
+                                if (i == active) C.text else if (i < active) Color(0xFF7A6C84) else Color(0xFF96879C),
                                 FontWeight.SemiBold, maxLines = 3,
                             )
                         }

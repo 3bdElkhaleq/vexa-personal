@@ -20,7 +20,7 @@ jobs:
         run: ./gradlew :desktop:createDistributable --no-daemon --stacktrace
       - name: Portable zip
         shell: pwsh
-        run: Compress-Archive -Path desktop/build/compose/binaries/main/app/BitChord -DestinationPath BitChord-portable.zip
+        run: Compress-Archive -Path desktop/build/compose/binaries/main/app/Vexa -DestinationPath Vexa-portable.zip
       - name: Installer (exe)
         continue-on-error: true
         shell: bash
@@ -31,9 +31,9 @@ jobs:
         run: ./gradlew :desktop:packageMsi --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: bitchord-windows
+          name: vexa-windows
           path: |
-            BitChord-portable.zip
+            Vexa-portable.zip
             desktop/build/compose/binaries/main/exe/*.exe
             desktop/build/compose/binaries/main/msi/*.msi
           if-no-files-found: warn

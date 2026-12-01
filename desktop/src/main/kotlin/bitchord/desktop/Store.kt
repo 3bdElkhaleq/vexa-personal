@@ -50,7 +50,7 @@ class Store {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
     val dir: File = run {
         val base = System.getenv("APPDATA")?.takeIf { it.isNotBlank() } ?: System.getProperty("user.home")
-        File(base, "BitChord").also { it.mkdirs() }
+        File(base, "Vexa").also { it.mkdirs() }
     }
     private val file = File(dir, "data.json")
 

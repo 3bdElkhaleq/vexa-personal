@@ -61,7 +61,7 @@ fun rememberRemoteImage(url: String?): ImageBitmap? {
 @Composable
 fun Art(url: String?, modifier: Modifier, shape: Shape, px: Int = 400) {
     val img = rememberRemoteImage(url.sized(px))
-    Box(modifier.clip(shape).background(Color(0xFF241D1A))) {
+    Box(modifier.clip(shape).background(Color(0xFF23253F))) {
         if (img != null) {
             Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
