@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.bitchord.ui.components.ShelfRow
+import com.music.bitchord.ui.components.vexaGlassCard
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -409,9 +410,11 @@ fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .vexaGlassCard(RoundedCornerShape(14.dp))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(48.dp, isVideo)) {
@@ -851,13 +854,16 @@ internal fun NewShelfCard(
     logo: DrawableResource? = null,
 ) {
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .vexaGlassCard(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .padding(10.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -941,8 +947,10 @@ internal fun ShelfCard(
 ) {
     Column(
         modifier = modifier
+            .vexaGlassCard(RoundedCornerShape(22.dp))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .contextClick(onLongPress)
+            .padding(10.dp),
     ) {
         when (item.browseId) {
             "local:downloads" -> {
@@ -993,8 +1001,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .thumbnailBorder(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .thumbnailBorder(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     AsyncImage(

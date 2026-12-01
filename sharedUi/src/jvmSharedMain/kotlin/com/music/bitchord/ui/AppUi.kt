@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.settings.LibrarySort
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -26,6 +27,18 @@ interface AppUiHost {
     /** Video ids of the tracks already downloaded, for the mark on their rows. */
     @Composable
     fun downloadedIds(): Set<String>
+
+    /** Frosted-panel blur strength, 0-100. */
+    val glassBlur: StateFlow<Int>
+        get() = MutableStateFlow(65)
+
+    /** Frosted-panel tint opacity, 0-100. */
+    val glassOpacity: StateFlow<Int>
+        get() = MutableStateFlow(45)
+
+    /** The thin bright edge on frosted panels. */
+    val glassBorder: StateFlow<Boolean>
+        get() = MutableStateFlow(true)
 
     /**
      * A release's motion cover, for Home's Top Picks — the same lookup the

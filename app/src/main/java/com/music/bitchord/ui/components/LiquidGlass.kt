@@ -143,6 +143,22 @@ fun glassIndicatorColor(): Color =
 private const val DARK_INDICATOR_OPACITY = 0.14f
 
 /**
+ * One answer for "this card is glass": real backdrop-sampled glass where Liquid
+ * Glass is on and supported, the lightweight visual match elsewhere. Cards and
+ * grouped lists across the app use this so the look moves with the user's
+ * Blur / Opacity / Border settings in one place.
+ */
+@Composable
+fun Modifier.vexaGlassPanel(shape: CornerBasedShape): Modifier {
+    val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    return if (useGlass) {
+        liquidGlass(shape)
+    } else {
+        lightweightLiquidGlass(shape, fallbackColor = MaterialTheme.colorScheme.surfaceVariant)
+    }
+}
+
+/**
  * A lightweight visual match for liquid glass over a stable background.
  *
  * This keeps the same translucent tint, directional highlight and hairline as
@@ -156,11 +172,9 @@ fun Modifier.lightweightLiquidGlass(
     fallbackColor: Color,
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF121212)
-    }
+    // The theme's own surface, so the glass carries Vexa's plum or cream
+    // rather than a neutral grey.
+    val glassTint = MaterialTheme.colorScheme.surface
     val shapeProvider = ShapeProvider { shape }
 
     val panelOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
@@ -249,11 +263,7 @@ fun Modifier.liquidGlass(
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
     val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
-    val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
-        Color(0xFFFAFAFA)
-    } else {
-        Color(0xFF121212)
-    }
+    val themeTint = MaterialTheme.colorScheme.surface
     val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = glassTintAlpha(panelOpacity))
 
     return drawBackdrop(

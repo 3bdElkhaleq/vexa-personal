@@ -283,6 +283,7 @@ import com.music.bitchord.ui.components.LocalLiquidGlassEnabled
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.bitchord.ui.components.LocalVexaHaze
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
 import com.music.bitchord.ui.components.isGlassSupported
@@ -2969,6 +2970,7 @@ private fun BitChordApp(
                 if (!coveredByPlayer) drawContent()
             },
     ) {
+        CompositionLocalProvider(LocalVexaHaze provides hazeState) {
         // A pushed page replaces the tab content but leaves the tab bar and
         // mini player in place.
         //
@@ -6307,6 +6309,7 @@ private fun BitChordApp(
             )
         }
 
+        }
     }
 }
 
