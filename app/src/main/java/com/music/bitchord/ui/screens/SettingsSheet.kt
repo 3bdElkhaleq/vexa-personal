@@ -256,6 +256,9 @@ fun SettingsScreen(
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
+    val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
+    val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    val glassBorder by AppSettings.glassBorder.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
@@ -1225,6 +1228,56 @@ fun SettingsScreen(
                         checked = progressiveBlur,
                         onCheckedChange = AppSettings::setProgressiveBlur,
                     )
+                }
+                // The glass look itself: frost, tint and edge, live on every
+                // panel, plus a way back to how it shipped.
+                val blurStrengthTitle = stringResource(R.string.glass_blur_strength)
+                row(blurStrengthTitle, "blur", "glass", "strength", divided = false) {
+                    SliderRow(
+                        icon = SfIcons.BlurOn,
+                        title = blurStrengthTitle,
+                        value = "$glassBlur%",
+                        sliderValue = glassBlur / 100f,
+                        onSliderValue = { AppSettings.setGlassBlur((it * 100).toInt()) },
+                        valueRange = 0f..1f,
+                        steps = 0,
+                    )
+                }
+                val panelOpacityTitle = stringResource(R.string.glass_panel_opacity)
+                row(panelOpacityTitle, "opacity", "glass", "transparency", divided = false) {
+                    SliderRow(
+                        icon = SfIcons.Brightness,
+                        title = panelOpacityTitle,
+                        value = "$glassOpacity%",
+                        sliderValue = glassOpacity / 100f,
+                        onSliderValue = { AppSettings.setGlassOpacity((it * 100).toInt()) },
+                        valueRange = 0f..1f,
+                        steps = 0,
+                    )
+                }
+                val panelBorderTitle = stringResource(R.string.glass_panel_border)
+                row(panelBorderTitle, "border", "edge", "glass", divided = false) {
+                    SettingsSubRow(
+                        title = panelBorderTitle,
+                        checked = glassBorder,
+                        onCheckedChange = AppSettings::setGlassBorder,
+                        subtitle = stringResource(R.string.glass_panel_border_subtitle),
+                    )
+                }
+                val glassResetTitle = stringResource(R.string.glass_reset_default)
+                row(glassResetTitle, "reset", "glass", "default", divided = false) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { AppSettings.resetGlassLook() }
+                            .padding(start = ROW_INSET + 40.dp, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                    ) {
+                        Text(
+                            text = glassResetTitle,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
             // Left out where the player won't honour it: a window too wide for

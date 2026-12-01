@@ -122,9 +122,16 @@ fun rememberSnapshotBackdrop(): SnapshotBackdrop = remember { SnapshotBackdrop()
  * [floor] goes under the picture, for a source that paints no background of its
  * own. Left see-through, a panel blurs what is there and shows the sharp source
  * straight through everywhere else.
+ *
+ * [floorDraw] paints a richer floor (Vexa's gradient mesh) where a flat colour
+ * is not enough; when set it replaces the [floor] fill.
  */
 @Composable
-fun Modifier.snapshotBackdropSource(backdrop: SnapshotBackdrop, floor: Color = Color.Transparent): Modifier {
+fun Modifier.snapshotBackdropSource(
+    backdrop: SnapshotBackdrop,
+    floor: Color = Color.Transparent,
+    floorDraw: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null,
+): Modifier {
     val graphicsContext = LocalGraphicsContext.current
     val scope = rememberCoroutineScope()
     return this
@@ -139,7 +146,7 @@ fun Modifier.snapshotBackdropSource(backdrop: SnapshotBackdrop, floor: Color = C
             val width = (size.width * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
             val height = (size.height * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
             layer.record(size = IntSize(width, height)) {
-                drawRect(floor)
+                if (floorDraw != null) floorDraw() else drawRect(floor)
                 scale(SNAPSHOT_SCALE, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
             }
             val generation = backdrop.generation

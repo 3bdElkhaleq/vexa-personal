@@ -59,8 +59,19 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
+/** Vibrancy stays fixed (Echo's GlassEffectConfig()); blur, tint and the edge are the user's. */
 private const val VIBRANCY = 1f
+
+/**
+ * The user's Blur strength (0-100) as a blur radius in dp: a gentle frost at 0
+ * to a heavy one at 100, 14dp at the 65 default. The performance frost doubles
+ * it, as the plain blur did before.
+ */
+internal fun glassBlurRadiusDp(strength: Int): Float = 1f + strength * 0.2f
+
+/** The user's Panel opacity (0-100) as the tint alpha over the glass. */
+internal fun glassTintAlpha(opacity: Int): Float = opacity / 100f * 0.85f
+
 private const val BLUR_RADIUS_DP = 8f
 private const val LENS_HEIGHT = 0.5f
 private const val LENS_AMOUNT = 0.5f
@@ -152,13 +163,15 @@ fun Modifier.lightweightLiquidGlass(
     }
     val shapeProvider = ShapeProvider { shape }
 
+    val panelOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    val borderOn by AppSettings.glassBorder.collectAsStateWithLifecycle()
     return clip(shape)
         .background(
-            color = if (useGlass) glassTint.copy(alpha = SURFACE_OPACITY) else fallbackColor,
+            color = if (useGlass) glassTint.copy(alpha = glassTintAlpha(panelOpacity)) else fallbackColor,
             shape = shape,
         )
         .then(
-            if (useGlass) {
+            if (useGlass && borderOn) {
                 HighlightElement(
                     shapeProvider = shapeProvider,
                     highlight = { Highlight.Default },
@@ -167,7 +180,7 @@ fun Modifier.lightweightLiquidGlass(
                 Modifier
             },
         )
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        .then(if (borderOn) Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape) else Modifier)
 }
 
 /**
@@ -219,16 +232,20 @@ fun Modifier.liquidGlass(
 ): Modifier {
     if (!isGlassSupported()) return this
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val borderOff = !AppSettings.glassBorder.collectAsStateWithLifecycle().value
     if (reduceDynamicBlur) {
         return background(MaterialTheme.colorScheme.surface, shape)
-            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+            .then(if (borderOff) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
     }
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val blurStrength by AppSettings.glassBlur.collectAsStateWithLifecycle()
+    val panelOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    val borderOn by AppSettings.glassBorder.collectAsStateWithLifecycle()
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
     val resolutionScale = if (glassPerformance) FROST_RESOLUTION_SCALE else GLASS_RESOLUTION_SCALE
-    val blurRadiusDp = if (glassPerformance) FROST_BLUR_RADIUS_DP else BLUR_RADIUS_DP
+    val blurRadiusDp = glassBlurRadiusDp(blurStrength) * if (glassPerformance) 2f else 1f
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
     val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
@@ -237,7 +254,7 @@ fun Modifier.liquidGlass(
     } else {
         Color(0xFF121212)
     }
-    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
+    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = glassTintAlpha(panelOpacity))
 
     return drawBackdrop(
         backdrop = backdrop,
@@ -254,7 +271,7 @@ fun Modifier.liquidGlass(
                 )
             }
         },
-        highlight = { Highlight.Default },
+        highlight = { if (borderOn) Highlight.Default else Highlight.Default.copy(alpha = 0f) },
         shadow = { Shadow.Default },
         onDrawSurface = {
             drawRect(color = surfaceTintColor, size = size)
