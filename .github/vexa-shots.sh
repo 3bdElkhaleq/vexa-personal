@@ -30,6 +30,11 @@ tap_text() {
 
 has_text() { node_bounds "$1" > /dev/null 2>&1; }
 
+# Skip onboarding and follow the system theme, via prefs written as root.
+adb root > /dev/null 2>&1 || true
+sleep 3
+adb shell 'mkdir -p /data/data/com.vexa.music/shared_prefs && printf "%s" "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"onboarding_complete\" value=\"true\" /></map>" > /data/data/com.vexa.music/shared_prefs/bitchord_settings.xml && chmod 660 /data/data/com.vexa.music/shared_prefs/bitchord_settings.xml' > shots/prefs.txt 2>&1
+
 # Launch dark
 adb shell cmd uimode night yes
 adb shell am start -n com.vexa.music/com.music.bitchord.MainActivity > shots/start.txt 2>&1
@@ -38,6 +43,7 @@ adb shell am start -n com.vexa.music/com.music.bitchord.MainActivity > shots/sta
 for i in $(seq 1 12); do
   sleep 15
   if has_text "Wait"; then tap_text "Wait"; continue; fi
+  if has_text "Close app"; then tap_text "Wait"; continue; fi
   if has_text "Your name"; then
     xy=$(node_bounds "Your name") && adb shell input tap $xy && sleep 2
     adb shell input text "Ahmed" && sleep 2
@@ -59,11 +65,9 @@ tap_text Settings
 sleep 4
 shot 3-dark-settings
 
-# In-app theme to light (the app defaults to its own Dark mode), then shots.
-tap_text Appearance
-sleep 3
-tap_text Light
-sleep 4
+# Light theme (app follows the system)
+adb shell cmd uimode night no
+sleep 8
 shot 4-light-settings
 adb shell input keyevent KEYCODE_BACK
 sleep 4
