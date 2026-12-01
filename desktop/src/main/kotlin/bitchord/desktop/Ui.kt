@@ -227,7 +227,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
                 .background(if (selected) Color(0xFF322B52) else if (hov) C.ov(0x14) else Color.Transparent)
                 .border(BorderStroke(1.dp, if (selected) C.ov(0x33) else C.border), RoundedCornerShape(50))
                 .padding(horizontal = 12.dp, vertical = 5.dp),
-        ) { Label(text, 12.sp, if (selected) C.text else C.muted) }
+        ) { Label(text, 12.sp, if (selected) Color(0xFFF7E6C4) else C.muted) }
     }
 }
 
