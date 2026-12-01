@@ -85,7 +85,7 @@ fun main() {
                         delay(15_000); shot("6-now-playing")
                         app.go(Route.Queue); delay(2_000); shot("5-queue")
                         app.go(Route.Settings); delay(2_000); shot("7-settings")
-                        app.store.edit { it.copy(themeMode = 1) }; delay(2_000); shot("8-light-settings")
+                        Theme.mode = 1; delay(2_000); shot("8-light-settings")
                         app.go(Route.Library); delay(2_000); shot("9-light-library")
                         app.go(Route.Queue); delay(2_000); shot("10-light-queue")
                         kotlin.system.exitProcess(0)
