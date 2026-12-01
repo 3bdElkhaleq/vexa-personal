@@ -99,6 +99,8 @@ fun main() {
                                 for (i in 0 until n) { val v = (Math.sin(2 * Math.PI * 440 * i / sr) * 8000).toInt().toShort(); buf.putShort(v); buf.putShort(v) }
                                 wav.writeBytes(buf.array())
                                 app.store.edit { it.copy(localSources = listOf(dir.absolutePath)) }
+                                log.append("sources=${app.store.data.localSources} exists=${wav.exists()} size=${wav.length()} files=${Local.files(app.store.data.localSources)} scanning=${app.localScanning}\n")
+                                log.append("direct: ${runCatching { Local.song(wav) }.map { it.title + "/" + it.durationText }.getOrElse { "ERR " + it }}\n")
                                 app.scanLocal(); delay(15_000)
                                 log.append("songs found: ${app.localSongs.map { it.title + " / " + it.artist + " / " + it.durationText }}\n")
                                 app.localSongs.firstOrNull()?.let { app.player.playContext(app.localSongs, 0, "On this PC") }
