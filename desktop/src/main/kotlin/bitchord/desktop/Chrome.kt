@@ -103,7 +103,7 @@ fun Sidebar(app: App, modifier: Modifier) {
                 }
                 Label("Keeps similar music playing when the queue ends.", 11.sp, C.muted, maxLines = 2)
             }
-            if (app.signInStatus.isNotEmpty()) Label(app.signInStatus, 10.sp, C.muted, maxLines = 3)
+            if (app.signInStatus.isNotEmpty()) Label(app.signInStatus, 11.sp, C.accent, maxLines = 5)
             val acc = app.account
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val name = if (app.signedIn) (acc?.name ?: "Signed in") else data.userName

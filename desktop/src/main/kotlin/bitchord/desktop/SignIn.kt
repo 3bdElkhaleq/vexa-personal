@@ -43,13 +43,14 @@ object SignIn {
         thread(name = "bitchord-signin", isDaemon = true) {
             try {
                 if (cefApp == null) {
-                    onStatus("Preparing the sign-in browser (first time only)")
+                    onStatus("One-time download of the sign-in browser (about 140 MB). Please wait, this only happens once.")
                     val b = CefAppBuilder()
                     b.setInstallDir(File(dir, "jcef"))
                     b.cefSettings.cache_path = File(dir, "jcef-cache").absolutePath
                     b.cefSettings.windowless_rendering_enabled = false
                     b.setProgressHandler(IProgressHandler { state, percent ->
-                        onStatus("Preparing the sign-in browser: ${state.name.lowercase()} ${if (percent >= 0) percent.toInt().toString() + "%" else ""}")
+                        val what = when (state.name) { "LOCATING" -> "Checking"; "DOWNLOADING" -> "Downloading"; "EXTRACTING" -> "Unpacking"; "INSTALL" -> "Installing"; "INITIALIZING" -> "Starting"; else -> "Preparing" }
+                        onStatus("One-time sign-in browser setup (about 140 MB). $what${if (percent >= 0) " " + percent.toInt() + "%" else "..."}")
                     })
                     cefApp = b.build()
                 }
