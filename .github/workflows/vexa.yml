@@ -45,7 +45,9 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          profile: pixel_6
+          profile: pixel_4
+          cores: 4
+          emulator-options: -no-snapshot-save -gpu swiftshader_indirect -memory 4096
           disable-animations: true
           script: bash .github/vexa-shots.sh
       - uses: actions/upload-artifact@v4
