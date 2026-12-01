@@ -143,6 +143,11 @@ android {
             applicationId = "com.dev.bitchord"
             resValue("string", "app_name", "BitChord Dev")
         }
+        create("vexa") {
+            dimension = "env"
+            applicationId = "com.vexa.music"
+            resValue("string", "app_name", "Vexa")
+        }
         create("prod") {
             dimension = "env"
             // Matches defaultConfig — this is the package already shipped/installed.

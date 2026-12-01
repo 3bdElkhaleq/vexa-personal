@@ -23,28 +23,48 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
+// Vexa palette (indigo, plum, wine, rust, amber, cream).
+val VexaIndigo = Color(0xFF1C1E3A)
+val VexaPlum = Color(0xFF40263A)
+val VexaWine = Color(0xFF6D324F)
+val VexaRust = Color(0xFFB85C4A)
+val VexaAmber = Color(0xFFE89F6E)
+val VexaCream = Color(0xFFF7E6C4)
+
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
+    primary = VexaAmber,
+    onPrimary = VexaIndigo,
+    primaryContainer = VexaWine,
+    onPrimaryContainer = VexaCream,
+    secondary = VexaRust,
+    onSecondary = VexaCream,
+    tertiary = VexaWine,
+    onTertiary = VexaCream,
+    background = VexaIndigo,
+    onBackground = VexaCream,
+    surface = Color(0xFF2A2240),
+    onSurface = VexaCream,
+    surfaceVariant = VexaPlum,
+    onSurfaceVariant = Color(0xFFC9B3AE),
+    outline = Color(0xFF55304A),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
-    onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
+    primary = VexaRust,
+    onPrimary = VexaCream,
+    primaryContainer = VexaAmber,
+    onPrimaryContainer = VexaIndigo,
+    secondary = VexaWine,
+    onSecondary = VexaCream,
+    tertiary = VexaAmber,
+    onTertiary = VexaIndigo,
+    background = VexaCream,
+    onBackground = VexaIndigo,
+    surface = Color(0xFFFBF2DE),
+    onSurface = VexaIndigo,
+    surfaceVariant = Color(0xFFEFD9B0),
+    onSurfaceVariant = Color(0xFF6B5560),
+    outline = Color(0xFFE0C79C),
 )
 
 /**
