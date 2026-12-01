@@ -82,6 +82,7 @@ fun main() {
                         app.player.playRadio(com.music.bitchord.data.model.Song(videoId = "FGBhQbmPwH8", title = "One More Time", artist = "Daft Punk", thumbnailUrl = "https://i.ytimg.com/vi/FGBhQbmPwH8/hqdefault.jpg"))
                         delay(15_000); shot("6-now-playing")
                         app.go(Route.Queue); delay(2_000); shot("5-queue")
+                        app.go(Route.Settings); delay(2_000); shot("7-settings")
                         kotlin.system.exitProcess(0)
                     }
                 }
@@ -112,6 +113,7 @@ private fun Root(app: App) {
                         is Route.Library -> LibraryScreen(app)
                         is Route.Lyrics -> LyricsScreen(app)
                         is Route.Queue -> QueueScreen(app)
+                        is Route.Settings -> SettingsScreen(app)
                     }
                 }
             }

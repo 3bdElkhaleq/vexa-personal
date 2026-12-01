@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +73,7 @@ fun Sidebar(app: App, modifier: Modifier) {
             NavItem(Ic.Home, "Home", route is Route.Home || route is Route.Search || route is Route.Detail) { app.home() }
             NavItem(Ic.Queue, "Queue", route is Route.Queue) { app.go(Route.Queue) }
             NavItem(Ic.Lyrics, "Lyrics", route is Route.Lyrics) { app.go(Route.Lyrics) }
+            NavItem(Ic.Note, "Settings", route is Route.Settings) { app.go(Route.Settings) }
             Label("LIBRARY", 10.sp, C.faint, FontWeight.SemiBold, Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp))
             NavItem(Ic.Library, "Your library", route is Route.Library) { app.go(Route.Library) }
             NavItem(Ic.Heart, "Favorites  ${data.favorites.size}", false) { app.go(Route.Library) }
@@ -190,6 +192,13 @@ private fun NowPlayingPanel(app: App) {
                 }
                 IconButton(Ic.Next, { p.next() }, C.text, 20.dp, 40.dp)
                 IconButton(Ic.Lyrics, { app.go(Route.Lyrics) }, C.muted, 18.dp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                IconButton(Ic.Shuffle, { p.toggleShuffle() }, if (p.shuffle) C.accent else C.muted, 16.dp)
+                Label(when (p.repeat) { 1 -> "Repeat: all"; 2 -> "Repeat: one"; else -> "Repeat: off" }, 11.sp, if (p.repeat != 0) C.accent else C.muted,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { p.cycleRepeat() }.padding(horizontal = 8.dp, vertical = 6.dp))
+                Label(if (p.sleepRemainingMs > 0) "Sleep ${formatTime(p.sleepRemainingMs)}" else "Sleep: off", 11.sp, if (p.sleepRemainingMs > 0) C.accent else C.muted,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { app.go(Route.Settings) }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Ic.Volume, C.muted, 16.dp)

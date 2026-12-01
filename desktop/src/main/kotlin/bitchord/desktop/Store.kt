@@ -30,6 +30,16 @@ data class StoreData(
     val autoplay: Boolean = true,
     val volume: Float = 0.8f,
     val userName: String = "Ahmed",
+    val shuffle: Boolean = false,
+    val repeat: Int = 0, // 0 off, 1 all, 2 one
+    val crossfadeSec: Int = 0,
+    val skipSilence: Boolean = false,
+    val eqEnabled: Boolean = false,
+    val eqPreset: String = "Flat",
+    val eqBands: List<Float> = List(10) { 0f },
+    val sleepFade: Boolean = true,
+    val glassOpacity: Int = 45,
+    val glassBorder: Boolean = true,
 )
 
 fun Song.toRec() = SongRec(videoId, title, artist, thumbnailUrl, durationText, artistId, albumId, albumName)
@@ -82,4 +92,5 @@ class Store {
 
     fun setAutoplay(on: Boolean) = update { it.copy(autoplay = on) }
     fun setVolume(v: Float) = update { it.copy(volume = v) }
+    fun edit(block: (StoreData) -> StoreData) = update(block)
 }

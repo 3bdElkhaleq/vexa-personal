@@ -22,6 +22,8 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,12 +157,19 @@ val PanelShape = RoundedCornerShape(18.dp)
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(
-        modifier
-            .clip(PanelShape)
-            .background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x12FFFFFF))))
-            .border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x14FFFFFF)))), PanelShape),
-    ) { content() }
+    val k = Glass.opacity / 45f
+    fun a(v: Float) = (v * k).coerceIn(0f, 1f)
+    var m = modifier
+        .clip(PanelShape)
+        .background(Brush.verticalGradient(listOf(Color(1f, 1f, 1f, a(0.20f)), Color(1f, 1f, 1f, a(0.07f)))))
+    if (Glass.border) m = m.border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x14FFFFFF)))), PanelShape)
+    Box(m) { content() }
+}
+
+/** Live glass look settings, shared by every panel. */
+object Glass {
+    var opacity by mutableStateOf(45)
+    var border by mutableStateOf(true)
 }
 
 @Composable

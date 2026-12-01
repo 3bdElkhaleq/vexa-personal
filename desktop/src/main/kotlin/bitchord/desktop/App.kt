@@ -27,6 +27,7 @@ sealed interface Route {
     data object Library : Route
     data object Lyrics : Route
     data object Queue : Route
+    data object Settings : Route
 }
 
 class App(val scope: CoroutineScope) {
@@ -43,6 +44,7 @@ class App(val scope: CoroutineScope) {
     var ytLibrary by mutableStateOf<LibraryPage?>(null)
 
     init {
+        Glass.opacity = store.data.glassOpacity; Glass.border = store.data.glassBorder
         val c = runCatching { sessionFile.readText().trim() }.getOrNull()
         if (!c.isNullOrEmpty() && hasApiSid(c)) { Innertube.cookie = c; signedIn = true; refreshAccount() }
     }
