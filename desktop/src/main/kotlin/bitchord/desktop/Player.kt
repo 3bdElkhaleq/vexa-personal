@@ -76,6 +76,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         queue = listOf(song)
         failures = 0
         startAt(0)
+        if (Local.isLocal(song.videoId)) return
         scope.launch(Dispatchers.IO) {
             YtMusicRepository.radio(song.videoId).onSuccess { list ->
                 if (current?.videoId != song.videoId) return@onSuccess
@@ -214,6 +215,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
     private fun maybeFillAutoplay() {
         if (!autoplay) return
         val cur = current ?: return
+        if (Local.isLocal(cur.videoId)) return
         if (index < queue.size - 2) return
         if (fillingFor == cur.videoId) return
         fillingFor = cur.videoId
@@ -236,16 +238,19 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
     }
 
     private fun openGrabber(song: Song, analysisRate: Float = 0f): FFmpegFrameGrabber {
-        val url = runBlocking { StreamResolver.resolve(song.videoId) }
-        val headers = StreamResolver.mediaHeadersFor(url)
+        val local = Local.isLocal(song.videoId)
+        val url = if (local) Local.path(song.videoId) else runBlocking { StreamResolver.resolve(song.videoId) }
+        val headers = if (local) emptyMap() else StreamResolver.mediaHeadersFor(url)
         return FFmpegFrameGrabber(url).apply {
             headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.let { setOption("user_agent", it.value) }
             val extra = headers.filterKeys { !it.equals("User-Agent", true) }
                 .entries.joinToString("") { "${it.key}: ${it.value}\r\n" }
             if (extra.isNotEmpty()) setOption("headers", extra)
-            setOption("reconnect", "1")
-            setOption("reconnect_streamed", "1")
-            setOption("reconnect_delay_max", "5")
+            if (!local) {
+                setOption("reconnect", "1")
+                setOption("reconnect_streamed", "1")
+                setOption("reconnect_delay_max", "5")
+            }
             if (analysisRate > 0f) {
                 audioChannels = 1
                 sampleRate = analysisRate.toInt()

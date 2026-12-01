@@ -42,10 +42,46 @@ class App(val scope: CoroutineScope) {
     var signedIn by mutableStateOf(false)
     var signInStatus by mutableStateOf("")
     var ytLibrary by mutableStateOf<LibraryPage?>(null)
+    var localSongs by mutableStateOf<List<Song>>(emptyList())
+    var localScanning by mutableStateOf(false)
+
+    fun scanLocal() {
+        if (localScanning) return
+        localScanning = true
+        scope.launch(Dispatchers.IO) {
+            val acc = ArrayList<Song>()
+            runCatching {
+                for (f in Local.files(store.data.localSources)) {
+                    acc.add(Local.song(f))
+                    if (acc.size % 25 == 0) localSongs = acc.sortedBy { it.title.lowercase() }
+                }
+            }
+            localSongs = acc.sortedBy { it.title.lowercase() }
+            localScanning = false
+        }
+    }
+
+    fun addLocal() {
+        scope.launch(Dispatchers.IO) {
+            val picked = Local.pick()
+            if (picked.isNotEmpty()) {
+                store.edit { it.copy(localSources = (it.localSources + picked).distinct()) }
+                localScanning = false
+                scanLocal()
+            }
+        }
+    }
+
+    fun removeLocal(src: String) {
+        store.edit { it.copy(localSources = it.localSources - src) }
+        localScanning = false
+        scanLocal()
+    }
 
     init {
         Theme.mode = store.data.themeMode
         AutoMix.dir = store.dir
+        scanLocal()
         if (store.data.autoMix) AutoMix.prepare()
         Glass.opacity = store.data.glassOpacity; Glass.border = store.data.glassBorder
         val c = runCatching { sessionFile.readText().trim() }.getOrNull()

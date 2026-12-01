@@ -43,6 +43,7 @@ data class StoreData(
     val sleepFade: Boolean = true,
     val glassOpacity: Int = 45,
     val glassBorder: Boolean = true,
+    val localSources: List<String> = emptyList(),
 )
 
 fun Song.toRec() = SongRec(videoId, title, artist, thumbnailUrl, durationText, artistId, albumId, albumName)
