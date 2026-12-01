@@ -1,6 +1,6 @@
 #!/bin/bash
 mkdir -p shots
-adb install -r apk/*.apk > shots/install.txt 2>&1
+adb install -r apk/*x86_64*.apk > shots/install.txt 2>&1
 adb shell settings put global window_animation_scale 0 || true
 
 # Mark onboarding done and set the name, so the run opens on Home.
