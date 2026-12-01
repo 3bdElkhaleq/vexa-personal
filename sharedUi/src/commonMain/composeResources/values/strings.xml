@@ -291,4 +291,8 @@
     <string name="queue_download">Download</string>
     <string name="queue_selection_remove">Remove</string>
     <string name="queue_add_all_to_playlist">Add all to playlist</string>
+    <string name="vexa_greeting_morning">Good morning</string>
+    <string name="vexa_greeting_afternoon">Good afternoon</string>
+    <string name="vexa_greeting_evening">Good evening</string>
+    <string name="vexa_greeting_sub">What fits right now?</string>
 </resources>

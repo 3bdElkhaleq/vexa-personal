@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vexa_greeting_morning">صباح الخير</string>
+    <string name="vexa_greeting_afternoon">مساء النور</string>
+    <string name="vexa_greeting_evening">مساء الخير</string>
+    <string name="vexa_greeting_sub">إيه المناسب دلوقتي؟</string>
+</resources>
