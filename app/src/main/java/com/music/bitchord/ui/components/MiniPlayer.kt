@@ -142,7 +142,7 @@ private val ROW_PADDING_HORIZONTAL = 12.dp
  * height happens to be — so that constraint is gone and the artwork can go
  * back to matching [SongRow].
  */
-private val ART_CORNER = 8.dp
+private val ART_CORNER = 14.dp
 
 /** Distance that makes a horizontal drag an intentional track change. */
 private val TRACK_SWIPE_THRESHOLD = 72.dp
@@ -391,6 +391,8 @@ fun MiniPlayer(
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
     val shape = RoundedCornerShape(percent = 50)
+    val vexaLine = MaterialTheme.colorScheme.onSurface
+    val vexaAccent = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -419,7 +421,7 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .border(1.dp, vexaLine.copy(alpha = 0.14f), shape)
             .drawBehind {
                 val frac = progress().coerceIn(0f, 1f)
                 if (frac > 0f) {
@@ -429,12 +431,12 @@ fun MiniPlayer(
                     val x0 = inset * 0.6f
                     val y = size.height - h - 1.dp.toPx()
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.14f),
+                        color = vexaLine.copy(alpha = 0.16f),
                         topLeft = Offset(x0, y), size = Size(trackW, h),
                         cornerRadius = CornerRadius(h / 2f),
                     )
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = vexaAccent,
                         topLeft = Offset(x0, y), size = Size(trackW * frac, h),
                         cornerRadius = CornerRadius(h / 2f),
                     )
