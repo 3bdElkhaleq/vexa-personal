@@ -88,6 +88,26 @@ fun main() {
                         Theme.mode = 1; delay(2_000); shot("8-light-settings")
                         app.go(Route.Library); delay(2_000); shot("9-light-library")
                         app.go(Route.Queue); delay(2_000); shot("10-light-queue")
+                        run {
+                            val log = StringBuilder()
+                            runCatching {
+                                val dir = File(shotDir, "music").also { it.mkdirs() }
+                                val wav = File(dir, "Test Tone.wav")
+                                val sr = 44100; val n = sr * 30
+                                val buf = java.nio.ByteBuffer.allocate(44 + n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                                buf.put("RIFF".toByteArray()).putInt(36 + n * 4).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(sr).putInt(sr * 4).putShort(4).putShort(16).put("data".toByteArray()).putInt(n * 4)
+                                for (i in 0 until n) { val v = (Math.sin(2 * Math.PI * 440 * i / sr) * 8000).toInt().toShort(); buf.putShort(v); buf.putShort(v) }
+                                wav.writeBytes(buf.array())
+                                app.store.edit { it.copy(localSources = listOf(dir.absolutePath)) }
+                                app.scanLocal(); delay(6_000)
+                                log.append("songs found: ${app.localSongs.map { it.title + " / " + it.artist + " / " + it.durationText }}\n")
+                                app.localSongs.firstOrNull()?.let { app.player.playContext(app.localSongs, 0, "On this PC") }
+                                delay(8_000)
+                                log.append("playing=${app.player.playing} position=${app.player.positionMs} error=${app.player.error}\n")
+                                app.go(Route.Queue); delay(1_500); shot("11-local-queue")
+                            }.onFailure { log.append("FAILED: $it\n") }
+                            File(shotDir, "local-test.txt").writeText(log.toString())
+                        }
                         kotlin.system.exitProcess(0)
                     }
                 }
