@@ -39,7 +39,8 @@ dependencies {
     implementation("com.google.protobuf:protobuf-javalite:4.35.0")
     implementation("org.jsoup:jsoup:1.22.2")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
-    implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
+    // Only the phone-side beat/vocal trackers use ONNX; desktop does not run them, so it is compile-only (saves ~90 MB).
+    compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
 
     // Audio decoding: ffmpeg decodes whatever format YouTube serves (Opus, AAC, FLAC).
     // Embedded Chromium for the Google sign-in window.
@@ -68,7 +69,7 @@ compose.desktop {
             packageVersion = "1.0.0"
             description = "Vexa for Windows"
             vendor = "Vexa"
-            includeAllModules = true
+            modules("java.base","java.desktop","java.logging","java.net.http","java.sql","java.naming","java.management","java.scripting","java.prefs","java.xml","jdk.unsupported","jdk.crypto.ec","jdk.crypto.cryptoki","jdk.localedata")
             windows {
                 menuGroup = "Vexa"
                 shortcut = true
