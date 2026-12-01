@@ -15,6 +15,7 @@ import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.model.LibraryPage
@@ -54,7 +55,7 @@ class App(val scope: CoroutineScope) {
             val acc = ArrayList<Song>()
             try {
                 for (f in Local.files(store.data.localSources)) {
-                    kotlinx.coroutines.ensureActive()
+                    ensureActive()
                     acc.add(Local.song(f))
                     if (acc.size % 25 == 0) localSongs = acc.sortedBy { it.title.lowercase() }
                 }
