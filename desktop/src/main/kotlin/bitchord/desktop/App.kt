@@ -45,19 +45,23 @@ class App(val scope: CoroutineScope) {
     var localSongs by mutableStateOf<List<Song>>(emptyList())
     var localScanning by mutableStateOf(false)
 
+    private var scanJob: kotlinx.coroutines.Job? = null
+
     fun scanLocal() {
-        if (localScanning) return
+        scanJob?.cancel()
         localScanning = true
-        scope.launch(Dispatchers.IO) {
+        scanJob = scope.launch(Dispatchers.IO) {
             val acc = ArrayList<Song>()
-            runCatching {
+            try {
                 for (f in Local.files(store.data.localSources)) {
+                    kotlinx.coroutines.ensureActive()
                     acc.add(Local.song(f))
                     if (acc.size % 25 == 0) localSongs = acc.sortedBy { it.title.lowercase() }
                 }
+                localSongs = acc.sortedBy { it.title.lowercase() }
+            } finally {
+                localScanning = false
             }
-            localSongs = acc.sortedBy { it.title.lowercase() }
-            localScanning = false
         }
     }
 
@@ -66,7 +70,6 @@ class App(val scope: CoroutineScope) {
             val picked = Local.pick()
             if (picked.isNotEmpty()) {
                 store.edit { it.copy(localSources = (it.localSources + picked).distinct()) }
-                localScanning = false
                 scanLocal()
             }
         }
@@ -74,7 +77,6 @@ class App(val scope: CoroutineScope) {
 
     fun removeLocal(src: String) {
         store.edit { it.copy(localSources = it.localSources - src) }
-        localScanning = false
         scanLocal()
     }
 
