@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">Millions of songs, stream on Vexa</string>
+    <string name="auto_login_subtitle">Open Vexa on your phone to sign in</string>
+    <string name="source_unrecognised">Vexa could not tell what that link is</string>
+    <string name="widget_open_bitchord">Open Vexa</string>
+    <string name="app_language_description">Choose the language used by Vexa.</string>
+    <string name="equalizer_footer">Shapes the sound inside Vexa, before it reaches the system.</string>
+    <string name="system_equalizer_footer">Runs after Vexa\'s, on the whole audio session. Using both applies both.</string>
+    <string name="add_addon_detail">Point Vexa at an addon server you host or were given a link to</string>
+    <string name="default_replay_holder">Vexa listener</string>
+    <string name="lyrics_share_show_logo">Show Vexa logo</string>
+    <string name="replay_empty_description">Listen a little more and Vexa will turn your history into a Replay.</string>
+</resources>
