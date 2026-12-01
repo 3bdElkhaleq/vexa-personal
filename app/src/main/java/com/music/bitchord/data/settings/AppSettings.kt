@@ -541,7 +541,16 @@ object AppSettings {
     val disableBlendEffects = MutableStateFlow(false)
 
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
-    val liquidGlass = MutableStateFlow(false)
+    val liquidGlass = MutableStateFlow(true)
+
+    /** Frosted-panel blur strength, 0-100. 65 is the default frost. */
+    val glassBlur = MutableStateFlow(65)
+
+    /** Frosted-panel tint opacity, 0-100. 45 is the default. */
+    val glassOpacity = MutableStateFlow(45)
+
+    /** The thin bright edge on frosted panels. Off leaves panels fully clear. */
+    val glassBorder = MutableStateFlow(true)
 
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
@@ -1141,7 +1150,10 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        glassBlur.value = prefs.getInt(KEY_GLASS_BLUR, 65).coerceIn(0, 100)
+        glassOpacity.value = prefs.getInt(KEY_GLASS_OPACITY, 45).coerceIn(0, 100)
+        glassBorder.value = prefs.getBoolean(KEY_GLASS_BORDER, true)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
@@ -1670,6 +1682,28 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    }
+
+    fun setGlassBlur(value: Int) {
+        glassBlur.value = value.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_GLASS_BLUR, glassBlur.value).apply()
+    }
+
+    fun setGlassOpacity(value: Int) {
+        glassOpacity.value = value.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_GLASS_OPACITY, glassOpacity.value).apply()
+    }
+
+    fun setGlassBorder(value: Boolean) {
+        glassBorder.value = value
+        prefs.edit().putBoolean(KEY_GLASS_BORDER, value).apply()
+    }
+
+    /** Back to the default frost: blur 65, opacity 45, edge on. */
+    fun resetGlassLook() {
+        setGlassBlur(65)
+        setGlassOpacity(45)
+        setGlassBorder(true)
     }
 
     fun setGlassPerformance(value: Boolean) {
@@ -2487,6 +2521,9 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
+    private const val KEY_GLASS_BLUR = "glass_blur"
+    private const val KEY_GLASS_OPACITY = "glass_opacity"
+    private const val KEY_GLASS_BORDER = "glass_border"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"

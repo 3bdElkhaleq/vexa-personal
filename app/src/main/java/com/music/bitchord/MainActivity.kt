@@ -383,6 +383,8 @@ import com.music.bitchord.ui.theme.rememberArtworkPalette
 import com.music.bitchord.data.canvas.AppleArtistArtRepository
 import com.music.bitchord.data.canvas.keyColors
 import com.music.bitchord.ui.theme.SystemBarIcons
+import com.music.bitchord.ui.theme.drawVexaMesh
+import com.music.bitchord.ui.theme.vexaMeshBackground
 import com.music.bitchord.ui.utils.guardSheetFromContentTouches
 import com.music.bitchord.ui.utils.rememberIosOverscrollFactory
 import com.music.bitchord.ui.performance.resolvePerformanceRefreshRate
@@ -462,10 +464,11 @@ class MainActivity : AppCompatActivity() {
                 // and text came through it untouched. The window's background is
                 // the floor the pages have always been drawn against, so it is
                 // laid down here too and the recording is opaque like the screen.
-                val windowBackground = MaterialTheme.colorScheme.background
-                val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
+                // Vexa's warm gradient mesh is the floor here too, so the glass
+                // surfaces frost and tint the brand colours rather than a flat fill.
+                val paintBackdrop: ContentDrawScope.() -> Unit = remember(darkTheme) {
                     {
-                        drawRect(windowBackground)
+                        drawVexaMesh(darkTheme)
                         drawContent()
                     }
                 }
@@ -2953,7 +2956,7 @@ private fun BitChordApp(
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .vexaMeshBackground(darkTheme)
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the
@@ -3003,7 +3006,7 @@ private fun BitChordApp(
         Row(
             Modifier
                 .fillMaxSize()
-                .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
+                .snapshotBackdropSource(pageBackdrop, floorDraw = { drawVexaMesh(darkTheme) }),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 AnimatedContent(
