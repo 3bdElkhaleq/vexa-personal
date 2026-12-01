@@ -1,6 +1,12 @@
 #!/bin/bash
 mkdir -p shots
 adb install -r apk/*x86_64*.apk > shots/install.txt 2>&1
+
+# A real track for the player shots, and the storage grant to see it.
+ffmpeg -y -f lavfi -i "sine=frequency=440:duration=45" -metadata title="Neon Nights" -metadata artist="Aya Mariam" -metadata album="Daily Mix 01" /tmp/neon.mp3 > /dev/null 2>&1
+adb push /tmp/neon.mp3 /sdcard/Music/neon.mp3 > /dev/null 2>&1
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/neon.mp3 > /dev/null 2>&1
+adb shell pm grant com.vexa.music android.permission.READ_MEDIA_AUDIO > /dev/null 2>&1 || true
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
@@ -75,14 +81,41 @@ tap_text Settings
 sleep 4
 shot 3-dark-settings
 
+# Scroll Settings down to the Glass look controls.
+for i in 1 2 3 4 5; do
+  has_text "Blur strength" && break
+  adb shell input swipe 540 1800 540 700 > /dev/null 2>&1
+  sleep 2
+done
+shot 3b-dark-glass-ctl
+
 adb shell cmd uimode night no
 sleep 8
 shot 4-light-settings
+has_text "Blur strength" || { for i in 1 2 3 4 5; do
+  has_text "Blur strength" && break
+  adb shell input swipe 540 1800 540 700 > /dev/null 2>&1
+  sleep 2
+done; }
+shot 4b-light-glass-ctl
 adb shell input keyevent KEYCODE_BACK
 sleep 4
 shot 5-light-home
 tap_text Library
 shot 6-light-library
+
+# The player: Local music -> the pushed track -> tap it, then the mini player.
+tap_text "Local music"
+sleep 6
+tap_text "Neon Nights"
+sleep 8
+tap_text "Neon Nights"
+sleep 6
+shot 7-light-player
+adb shell cmd uimode night yes
+sleep 6
+shot 8-dark-player
+adb logcat -d -s AndroidRuntime:E > shots/crash2.txt 2>&1
 
 adb logcat -d > shots/logcat.txt 2>&1
 adb pull /data/anr/traces.txt shots/traces.txt > /dev/null 2>&1 || true
