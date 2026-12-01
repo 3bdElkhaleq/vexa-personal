@@ -41,6 +41,7 @@ PY
 adb shell cmd uimode night yes
 adb shell am start -n com.vexa.music/com.music.bitchord.MainActivity > shots/start.txt 2>&1
 sleep 40
+tap_text Wait
 shot 1-dark-home
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt 2>&1
 
