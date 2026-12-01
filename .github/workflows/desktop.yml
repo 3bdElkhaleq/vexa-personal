@@ -29,6 +29,36 @@ jobs:
         continue-on-error: true
         shell: bash
         run: ./gradlew :desktop:packageMsi --no-daemon --stacktrace
+      - name: Test portable zip (extract, launch, must stay running)
+        shell: pwsh
+        run: |
+          Expand-Archive Vexa-portable.zip -DestinationPath C:\ptest
+          $exe = Get-ChildItem C:\ptest -Recurse -Filter Vexa.exe | Select-Object -First 1
+          "exe: $($exe.FullName)"
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 25
+          if ($p.HasExited) { "PORTABLE FAILED: exited with code $($p.ExitCode)"; exit 1 } else { "PORTABLE OK: still running after 25s" }
+          Stop-Process $p -Force
+      - name: Test MSI install (silent, per-user) and launch
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          $pr = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v C:\msi.log" -Wait -PassThru
+          "msiexec exit: $($pr.ExitCode)"
+          if ($pr.ExitCode -ne 0) { Get-Content C:\msi.log -Tail 60; exit 1 }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Vexa","C:\Program Files\Vexa" -Recurse -Filter Vexa.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          "installed exe: $($exe.FullName)"
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 25
+          if ($p.HasExited) { "INSTALLED APP FAILED: exit $($p.ExitCode)"; exit 1 } else { "MSI INSTALL OK: app running" }
+          Stop-Process $p -Force
+      - name: Test EXE installer (silent)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $e = Get-ChildItem desktop/build/compose/binaries/main/exe/*.exe | Select-Object -First 1
+          $pr = Start-Process $e.FullName -ArgumentList "/qn" -Wait -PassThru
+          "exe installer exit: $($pr.ExitCode)"
       - uses: actions/upload-artifact@v4
         with:
           name: vexa-windows
