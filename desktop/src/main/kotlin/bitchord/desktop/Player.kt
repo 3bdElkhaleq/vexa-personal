@@ -20,6 +20,7 @@ import org.bytedeco.ffmpeg.global.avutil
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.FrameGrabber
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.max
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.ShortBuffer
@@ -233,7 +234,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         return line
     }
 
-    private fun openGrabber(song: Song): FFmpegFrameGrabber {
+    private fun openGrabber(song: Song, analysisRate: Float = 0f): FFmpegFrameGrabber {
         val url = runBlocking { StreamResolver.resolve(song.videoId) }
         val headers = StreamResolver.mediaHeadersFor(url)
         return FFmpegFrameGrabber(url).apply {
@@ -244,10 +245,17 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
             setOption("reconnect", "1")
             setOption("reconnect_streamed", "1")
             setOption("reconnect_delay_max", "5")
-            audioChannels = 2
-            sampleRate = 44100
-            sampleFormat = avutil.AV_SAMPLE_FMT_S16
-            sampleMode = FrameGrabber.SampleMode.SHORT
+            if (analysisRate > 0f) {
+                audioChannels = 1
+                sampleRate = analysisRate.toInt()
+                sampleFormat = avutil.AV_SAMPLE_FMT_FLT
+                sampleMode = FrameGrabber.SampleMode.FLOAT
+            } else {
+                audioChannels = 2
+                sampleRate = 44100
+                sampleFormat = avutil.AV_SAMPLE_FMT_S16
+                sampleMode = FrameGrabber.SampleMode.SHORT
+            }
             start()
         }
     }
@@ -269,10 +277,17 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         val pre = AtomicReference<FFmpegFrameGrabber?>(null)
         var preIdx = -1
         var preStarted = false
+        val plan = java.util.concurrent.atomic.AtomicLong(-1)
+        fun startPlan(s: Song, durMs: Long) {
+            plan.set(-1)
+            if (!store.data.autoMix || durMs < 45_000 || !AutoMix.ready()) return
+            Thread({ runCatching { AutoMix.plan(s, durMs) { r -> openGrabber(s, r) } }.getOrNull()?.let { plan.set(it) } }, "bitchord-automix").apply { isDaemon = true; start() }
+        }
         try {
             grabber = openGrabber(song)
             if (g != gen) return
             if (grabber.lengthInTime > 0) durationMs = grabber.lengthInTime / 1000
+            startPlan(song, durationMs)
             var ln = openLine()
             line = ln
             ln.start()
@@ -313,7 +328,10 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                 } else buf = grabShorts(grabber!!)
                 val posNow = base + ln.microsecondPosition / 1000
                 val remaining = if (durationMs > 0) durationMs - posNow else Long.MAX_VALUE
-                val cfMs = d.crossfadeSec * 1000L
+                val planned = plan.get()
+                val cfMs = if (d.autoMix) {
+                    if (planned > 0 && durationMs > planned) durationMs - planned else max(d.crossfadeSec, 6) * 1000L
+                } else d.crossfadeSec * 1000L
 
                 // Warm up the next track a little before the fade, off the audio thread.
                 if (cfMs > 0 && !preStarted && repeat != 2 && remaining <= cfMs + 15_000) {
@@ -341,6 +359,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                         base = consumedMs - ln.microsecondPosition / 1000
                         positionMs = consumedMs
                         pulledNext = 0; preStarted = false; preIdx = -1; fillingFor = null
+                        startPlan(s, durationMs)
                         maybeFillAutoplay()
                         if (buf == null) continue
                     } else if (buf == null) { finished = true; break }

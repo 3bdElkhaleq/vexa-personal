@@ -34,6 +34,7 @@ data class StoreData(
     val repeat: Int = 0, // 0 off, 1 all, 2 one
     val crossfadeSec: Int = 0,
     val skipSilence: Boolean = false,
+    val autoMix: Boolean = false,
     val eqEnabled: Boolean = false,
     val eqPreset: String = "Flat",
     val eqBands: List<Float> = List(10) { 0f },

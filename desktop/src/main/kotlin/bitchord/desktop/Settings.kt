@@ -76,6 +76,11 @@ fun SettingsScreen(app: App) {
                     if (d.crossfadeSec == 0) "Off" else "${d.crossfadeSec} s",
                     d.crossfadeSec / 12f,
                 ) { f -> app.store.edit { it.copy(crossfadeSec = (f * 12).toInt().coerceIn(0, 12)) } }
+                ToggleRow("Auto Mix", "Starts the crossfade on a bar of the song that is ending, found by the beat model. Downloads a 23 MB model once.", d.autoMix) { v ->
+                    app.store.edit { it.copy(autoMix = v) }
+                    if (v) AutoMix.prepare()
+                }
+                if (AutoMix.status.isNotEmpty()) Label(AutoMix.status, 12.sp, C.accent, maxLines = 3)
                 ToggleRow("Skip silence", "Cuts silent gaps longer than a third of a second.", d.skipSilence) { v -> app.store.edit { it.copy(skipSilence = v) } }
             }
         }
