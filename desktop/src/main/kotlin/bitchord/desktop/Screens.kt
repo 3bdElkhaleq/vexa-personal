@@ -83,7 +83,7 @@ fun SearchBox(app: App, initial: String = "", big: Boolean, selectedFilter: Sear
     val go = { app.search(text, selectedFilter) }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Color(0x24FFFFFF))
+            .background(C.ov(0x24))
             .border(BorderStroke(1.dp, C.border), RoundedCornerShape(18.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(if (big) 28.dp else 10.dp),
@@ -121,7 +121,7 @@ fun SongRow(song: Song, app: App, number: Int? = null, onPlay: () -> Unit) {
     Clickable(Modifier.fillMaxWidth(), onClick = onPlay) { hov ->
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(if (isCurrent) C.accentSoft else if (hov) Color(0x12FFFFFF) else Color.Transparent)
+                .background(if (isCurrent) C.accentSoft else if (hov) C.ov(0x12) else Color.Transparent)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -174,7 +174,7 @@ fun MiniRow(item: ShelfItem, app: App, modifier: Modifier = Modifier) {
     Clickable(modifier, onClick = { app.open(item) }) { hov ->
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(if (hov) Color(0x38FFFFFF) else Color(0x24FFFFFF))
+                .background(if (hov) C.ov(0x38) else C.ov(0x24))
                 .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp))
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -195,7 +195,7 @@ fun BrowseCard(item: BrowseItem, app: App, modifier: Modifier = Modifier) {
     Clickable(modifier, onClick = { app.open(item) }) { hov ->
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(if (hov) Color(0x38FFFFFF) else Color(0x24FFFFFF))
+                .background(if (hov) C.ov(0x38) else C.ov(0x24))
                 .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp))
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -338,12 +338,12 @@ private fun QuickCards(app: App, shelves: List<HomeShelf>) {
             Clickable(Modifier.weight(1f), onClick = q.act) { hov ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(if (hov) Color(0x38FFFFFF) else Color(0x24FFFFFF))
+                        .background(if (hov) C.ov(0x38) else C.ov(0x24))
                         .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp)).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Color(0x1FFFFFFF)), contentAlignment = Alignment.Center) { Icon(q.ic, C.text, 16.dp) }
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(C.ov(0x1F)), contentAlignment = Alignment.Center) { Icon(q.ic, C.text, 16.dp) }
                     Column(Modifier.weight(1f)) {
                         Label(q.title, 13.sp, C.text, FontWeight.SemiBold)
                         Label(q.sub, 11.sp, C.muted)
@@ -577,7 +577,7 @@ fun QueueScreen(app: App) {
 @Composable
 fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     Clickable(onClick = { onChange(!on) }) {
-        Box(Modifier.width(38.dp).height(22.dp).clip(RoundedCornerShape(50)).background(if (on) C.accent else Color(0x33FFFFFF)).padding(3.dp)) {
+        Box(Modifier.width(38.dp).height(22.dp).clip(RoundedCornerShape(50)).background(if (on) C.accent else C.ov(0x33)).padding(3.dp)) {
             Box(Modifier.size(16.dp).align(if (on) Alignment.CenterEnd else Alignment.CenterStart).clip(CircleShape).background(Color.White))
         }
     }

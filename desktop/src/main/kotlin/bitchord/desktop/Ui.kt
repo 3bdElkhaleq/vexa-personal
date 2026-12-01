@@ -48,17 +48,35 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Appearance: 0 follows Windows, 1 light, 2 dark. */
+object Theme {
+    var mode by mutableStateOf(0)
+    var systemLight by mutableStateOf(false)
+    val light: Boolean get() = mode == 1 || (mode == 0 && systemLight)
+
+    /** Reads the Windows "apps use light theme" switch. */
+    fun readSystem(): Boolean = runCatching {
+        val p = ProcessBuilder("reg", "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme")
+            .redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText()
+        out.contains("0x1")
+    }.getOrDefault(false)
+}
+
 object C {
-    val bg = Color(0xFF14152E)
-    val panel = Color(0xFF1C1E3A)
-    val panelHi = Color(0xFF262842)
-    val border = Color(0x1FFFFFFF)
-    val text = Color(0xFFF7E6C4)
-    val muted = Color(0xFFC9B3AE)
-    val faint = Color(0xFF9B8A95)
-    val accent = Color(0xFFE89F6E)
-    val accentSoft = Color(0x33E89F6E)
+    val bg get() = if (Theme.light) Color(0xFFF6E3C6) else Color(0xFF14152E)
+    val panel get() = if (Theme.light) Color(0xFFFFF3DD) else Color(0xFF1C1E3A)
+    val panelHi get() = if (Theme.light) Color(0xFFFBE4C2) else Color(0xFF262842)
+    val border get() = if (Theme.light) Color(0x331C1E3A) else C.ov(0x1F)
+    val text get() = if (Theme.light) Color(0xFF1C1E3A) else Color(0xFFF7E6C4)
+    val muted get() = if (Theme.light) Color(0xFF5B4A5C) else Color(0xFFC9B3AE)
+    val faint get() = if (Theme.light) Color(0xFF86747F) else Color(0xFF9B8A95)
+    val accent get() = if (Theme.light) Color(0xFFD27A4F) else Color(0xFFE89F6E)
+    val accentSoft get() = if (Theme.light) Color(0x33D27A4F) else Color(0x33E89F6E)
     val green = Color(0xFF58C27D)
+
+    /** A hover/selection wash: light on dark, dark on light. [a] is the 0-255 alpha. */
+    fun ov(a: Int): Color = if (Theme.light) Color((a * 7 / 5).coerceAtMost(255) shl 24 or 0x1C1E3A) else Color(a shl 24 or 0xFFFFFF)
 }
 
 enum class Ic { Play, Pause, Next, Prev, Search, Heart, HeartOn, Home, Library, Queue, Lyrics, Volume, Shuffle, Radio, Back, Plus, Arrow, Note }
@@ -157,12 +175,12 @@ val PanelShape = RoundedCornerShape(18.dp)
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val k = Glass.opacity / 45f
+    val k = Glass.opacity / 45f * (if (Theme.light) 2.6f else 1f)
     fun a(v: Float) = (v * k).coerceIn(0f, 1f)
     var m = modifier
         .clip(PanelShape)
         .background(Brush.verticalGradient(listOf(Color(1f, 1f, 1f, a(0.20f)), Color(1f, 1f, 1f, a(0.07f)))))
-    if (Glass.border) m = m.border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x14FFFFFF)))), PanelShape)
+    if (Glass.border) m = m.border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), C.ov(0x14)))), PanelShape)
     Box(m) { content() }
 }
 
@@ -195,7 +213,7 @@ fun Clickable(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Comp
 fun IconButton(ic: Ic, onClick: () -> Unit, tint: Color = C.text, size: Dp = 20.dp, box: Dp = 36.dp, modifier: Modifier = Modifier) {
     Clickable(modifier.size(box), onClick) { hov ->
         Box(
-            Modifier.size(box).clip(CircleShape).background(if (hov) Color(0x1FFFFFFF) else Color.Transparent),
+            Modifier.size(box).clip(CircleShape).background(if (hov) C.ov(0x1F) else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) { Icon(ic, tint, size) }
     }
@@ -206,8 +224,8 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Clickable(onClick = onClick) { hov ->
         Box(
             Modifier.clip(RoundedCornerShape(50))
-                .background(if (selected) Color(0xFF322B52) else if (hov) Color(0x14FFFFFF) else Color.Transparent)
-                .border(BorderStroke(1.dp, if (selected) Color(0x33FFFFFF) else C.border), RoundedCornerShape(50))
+                .background(if (selected) Color(0xFF322B52) else if (hov) C.ov(0x14) else Color.Transparent)
+                .border(BorderStroke(1.dp, if (selected) C.ov(0x33) else C.border), RoundedCornerShape(50))
                 .padding(horizontal = 12.dp, vertical = 5.dp),
         ) { Label(text, 12.sp, if (selected) C.text else C.muted) }
     }
@@ -250,7 +268,7 @@ fun ProgressBar(fraction: Float, onSeek: ((Float) -> Unit)?, modifier: Modifier 
         val w = maxWidth
         val f = fraction.coerceIn(0f, 1f)
         Box(
-            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)),
+            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(C.ov(0x26)),
         )
         Box(Modifier.width(w * f).height(height).clip(RoundedCornerShape(50)).background(C.accent))
         if (onSeek != null) {

@@ -55,7 +55,7 @@ fun Sidebar(app: App, modifier: Modifier) {
             Spacer(Modifier.height(8.dp))
             Clickable(Modifier.fillMaxWidth(), onClick = { app.home() }) { hov ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (hov) Color(0x14FFFFFF) else Color(0x0DFFFFFF))
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (hov) C.ov(0x14) else C.ov(0x0D))
                         .border(BorderStroke(1.dp, C.border), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -82,7 +82,7 @@ fun Sidebar(app: App, modifier: Modifier) {
             data.history.map { it.song }.distinctBy { it.videoId }.take(4).forEach { rec ->
                 Clickable(Modifier.fillMaxWidth(), onClick = { app.player.playRadio(rec.toSong()) }) { hov ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (hov) Color(0x12FFFFFF) else Color.Transparent).padding(6.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (hov) C.ov(0x12) else Color.Transparent).padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Art(rec.thumb, Modifier.size(30.dp), RoundedCornerShape(7.dp), 120)
@@ -128,7 +128,7 @@ private fun NavItem(ic: Ic, text: String, selected: Boolean, onClick: () -> Unit
     Clickable(Modifier.fillMaxWidth(), onClick) { hov ->
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                .background(if (selected) Color(0x24FFFFFF) else if (hov) Color(0x12FFFFFF) else Color.Transparent)
+                .background(if (selected) C.ov(0x24) else if (hov) C.ov(0x12) else Color.Transparent)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -223,7 +223,7 @@ private fun UpNextPanel(app: App) {
             upcoming.forEachIndexed { k, s ->
                 Clickable(Modifier.fillMaxWidth(), onClick = { p.playIndex(p.index + 1 + k) }) { hov ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (hov) Color(0x12FFFFFF) else Color.Transparent).padding(4.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (hov) C.ov(0x12) else Color.Transparent).padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Art(s.thumbnailUrl, Modifier.size(36.dp), RoundedCornerShape(7.dp), 120)
@@ -289,7 +289,7 @@ private fun WeekPanel(app: App) {
                 counts.forEachIndexed { i, c ->
                     val h = (size.height * (c.toFloat() / max)).coerceAtLeast(4.dp.toPx())
                     drawRoundRect(
-                        if (i == n - 1) C.accent else Color(0x33FFFFFF),
+                        if (i == n - 1) C.accent else C.ov(0x33),
                         Offset(i * (bw + gap), size.height - h), Size(bw, h), CornerRadius(3.dp.toPx()),
                     )
                 }

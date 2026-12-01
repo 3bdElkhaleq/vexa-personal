@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.bytedeco.ffmpeg.global.avutil
+import org.bytedeco.javacv.FFmpegFrameFilter
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.FrameGrabber
 import java.util.concurrent.atomic.AtomicReference
@@ -261,10 +262,17 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
     }
 
     /** Next block of interleaved stereo samples, or null at the end of the stream. */
-    private fun grabShorts(gr: FFmpegFrameGrabber): ShortArray? {
+    private fun newFilter(speed: Float): FFmpegFrameFilter = FFmpegFrameFilter("atempo=$speed", 2).apply {
+        sampleRate = 44100
+        sampleFormat = avutil.AV_SAMPLE_FMT_S16
+        start()
+    }
+
+    private fun grabShorts(gr: FFmpegFrameGrabber, flt: FFmpegFrameFilter? = null): ShortArray? {
         while (true) {
             val frame = gr.grabSamples() ?: return null
-            val sb = frame.samples?.getOrNull(0) as? ShortBuffer ?: continue
+            val out = if (flt != null) { flt.push(frame); flt.pullSamples() ?: continue } else frame
+            val sb = out.samples?.getOrNull(0) as? ShortBuffer ?: continue
             val arr = ShortArray(sb.remaining())
             sb.get(arr)
             if (arr.isNotEmpty()) return arr
@@ -277,6 +285,8 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         val pre = AtomicReference<FFmpegFrameGrabber?>(null)
         var preIdx = -1
         var preStarted = false
+        var flt: FFmpegFrameFilter? = null
+        var nflt: FFmpegFrameFilter? = null
         val plan = java.util.concurrent.atomic.AtomicLong(-1)
         fun startPlan(s: Song, durMs: Long) {
             plan.set(-1)
@@ -303,6 +313,8 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
             var pendPos = 0
             var pulledNext = 0L
             var finished = false
+            var spd = 1f
+            fun posMs() = base + (ln.microsecondPosition / 1000 * spd).toLong()
             while (g == gen) {
                 if (seekReq >= 0) {
                     val t = seekReq
@@ -312,6 +324,8 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                     base = t
                     ln = openLine()
                     line = ln
+                    runCatching { flt?.close() }
+                    flt = if (spd != 1f) newFilter(spd) else null
                     if (!paused) ln.start()
                 }
                 if (paused) {
@@ -322,11 +336,18 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                     ln.start()
                 }
                 val d = store.data
+                if (d.speed != spd) {
+                    val at = posMs()
+                    spd = d.speed
+                    runCatching { flt?.close() }
+                    flt = if (spd != 1f) newFilter(spd) else null
+                    base = at - (ln.microsecondPosition / 1000 * spd).toLong()
+                }
                 var buf: ShortArray?
                 if (pendPos < pend.size) {
                     buf = pend.copyOfRange(pendPos, pend.size); pend = ShortArray(0); pendPos = 0
-                } else buf = grabShorts(grabber!!)
-                val posNow = base + ln.microsecondPosition / 1000
+                } else buf = grabShorts(grabber!!, flt)
+                val posNow = posMs()
                 val remaining = if (durationMs > 0) durationMs - posNow else Long.MAX_VALUE
                 val planned = plan.get()
                 val cfMs = if (d.autoMix) {
@@ -355,8 +376,10 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                         val s = queue[index]
                         store.recordPlay(s)
                         durationMs = if (nextG.lengthInTime > 0) nextG.lengthInTime / 1000 else parseDuration(s.durationText)
-                        val consumedMs = pulledNext / 2 * 1000 / 44100
-                        base = consumedMs - ln.microsecondPosition / 1000
+                        val consumedMs = (pulledNext / 2 * 1000 / 44100 * spd).toLong()
+                        base = consumedMs - (ln.microsecondPosition / 1000 * spd).toLong()
+                        runCatching { flt?.close() }
+                        flt = nflt; nflt = null
                         positionMs = consumedMs
                         pulledNext = 0; preStarted = false; preIdx = -1; fillingFor = null
                         startPlan(s, durationMs)
@@ -368,17 +391,18 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                 var n = block.size
                 if (fading && nextG != null) {
                     // Equal-power fade: pull the same number of samples from the next track.
+                    if (nflt == null && spd != 1f) nflt = newFilter(spd)
                     var nextBuf = ShortArray(n)
                     var filled = 0
                     while (filled < n) {
-                        val more = grabShorts(nextG) ?: break
+                        val more = grabShorts(nextG, nflt) ?: break
                         val take = minOf(more.size, n - filled)
                         System.arraycopy(more, 0, nextBuf, filled, take)
                         filled += take
                         if (take < more.size) { pend = more; pendPos = take; break }
                     }
                     pulledNext += filled
-                    val blockMs = n / 2 * 1000.0 / 44100
+                    val blockMs = n / 2 * 1000.0 / 44100 * spd
                     val p0 = 1.0 - remaining.toDouble() / cfMs
                     val p1 = (1.0 - (remaining - blockMs) / cfMs)
                     for (k in 0 until n) {
@@ -391,7 +415,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                     // Drop stretches of near-silence longer than about a third of a second.
                     if (peak(block, n) < 300) {
                         silentRun += n
-                        if (silentRun > 44100 * 2 / 3) { base += n / 2 * 1000L / 44100; continue }
+                        if (silentRun > 44100 * 2 / 3) { base += (n / 2 * 1000L / 44100 * spd).toLong(); continue }
                     } else silentRun = 0
                 }
                 eq.configure(d.eqEnabled, d.eqBands)
@@ -401,7 +425,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                 val v = vol * fadeGain
                 for (k in 0 until n) bb.putShort((block[k] * v).toInt().toShort())
                 ln.write(bytes, 0, n * 2)
-                val pos = base + ln.microsecondPosition / 1000
+                val pos = posMs()
                 if (kotlin.math.abs(pos - lastPos) >= 250) { positionMs = pos; lastPos = pos }
             }
             if (finished && g == gen) {
@@ -423,6 +447,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         } finally {
             runCatching { line?.stop(); line?.close() }
             runCatching { grabber?.stop(); grabber?.release() }
+            runCatching { flt?.close(); nflt?.close() }
             runCatching { pre.getAndSet(null)?.let { it.stop(); it.release() } }
         }
     }

@@ -62,6 +62,15 @@ fun SettingsScreen(app: App) {
         item { Label("Settings", 32.sp, C.text, FontWeight.SemiBold) }
 
         item {
+            Group("Appearance") {
+                Label("Theme", 14.sp, C.text, FontWeight.Medium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Follow Windows", "Light", "Dark").forEachIndexed { i, n -> Chip(n, Theme.mode == i) { Theme.mode = i; app.store.edit { it.copy(themeMode = i) } } }
+                }
+            }
+        }
+
+        item {
             Group("Playback") {
                 ToggleRow("AutoPlay", "Keeps similar music playing when the queue ends.", p.autoplay) { p.changeAutoplay(it) }
                 ToggleRow("Shuffle", "Play the queue in random order.", p.shuffle) { if (it != p.shuffle) p.toggleShuffle() }
@@ -76,6 +85,12 @@ fun SettingsScreen(app: App) {
                     if (d.crossfadeSec == 0) "Off" else "${d.crossfadeSec} s",
                     d.crossfadeSec / 12f,
                 ) { f -> app.store.edit { it.copy(crossfadeSec = (f * 12).toInt().coerceIn(0, 12)) } }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Label("Speed", 14.sp, C.text, FontWeight.Medium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { sp -> Chip("${sp}x", d.speed == sp) { app.store.edit { it.copy(speed = sp) } } }
+                    }
+                }
                 ToggleRow("Auto Mix", "Starts the crossfade on a bar of the song that is ending, found by the beat model. Downloads a 23 MB model once.", d.autoMix) { v ->
                     app.store.edit { it.copy(autoMix = v) }
                     if (v) AutoMix.prepare()

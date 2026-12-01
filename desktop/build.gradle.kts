@@ -92,3 +92,10 @@ compose.desktop {
         }
     }
 }
+
+// The JDK ships a ~8 MB compiler symbol table that no runtime ever reads; drop it from the bundled runtime.
+tasks.matching { it.name == "createRuntimeImage" }.configureEach {
+    doLast {
+        outputs.files.forEach { out -> out.walkTopDown().filter { it.name == "ct.sym" || it.name == "src.zip" }.forEach { it.delete() } }
+    }
+}

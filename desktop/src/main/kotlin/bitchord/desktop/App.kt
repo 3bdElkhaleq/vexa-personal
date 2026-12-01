@@ -44,6 +44,7 @@ class App(val scope: CoroutineScope) {
     var ytLibrary by mutableStateOf<LibraryPage?>(null)
 
     init {
+        Theme.mode = store.data.themeMode
         AutoMix.dir = store.dir
         if (store.data.autoMix) AutoMix.prepare()
         Glass.opacity = store.data.glassOpacity; Glass.border = store.data.glassBorder

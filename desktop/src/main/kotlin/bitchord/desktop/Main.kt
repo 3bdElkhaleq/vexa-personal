@@ -34,6 +34,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.music.bitchord.data.DebugLog
 import com.music.bitchord.data.innertube.Innertube
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import java.awt.Robot
 import java.io.File
@@ -97,6 +99,7 @@ private fun Root(app: App) {
         snapshotFlow { app.player.current?.videoId }.collect { app.loadLyrics(app.player.current) }
     }
     Box(Modifier.fillMaxSize().background(C.bg)) {
+        LaunchedEffect(Unit) { while (true) { Theme.systemLight = withContext(Dispatchers.IO) { Theme.readSystem() }; delay(20_000) } }
         // Colored light blobs behind the frosted panels give the glass something to refract.
         Box(Modifier.offset(700.dp, (-160).dp).size(620.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xCCE89F6E), CircleShape))
         Box(Modifier.offset((-120).dp, 380.dp).size(560.dp).blur(140.dp, BlurredEdgeTreatment.Unbounded).background(Color(0xAA6D324F), CircleShape))
