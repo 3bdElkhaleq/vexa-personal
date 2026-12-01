@@ -293,14 +293,14 @@ const val MESH_CYCLE_MILLIS = 3_600
  * Music's red and wanders off from there.
  */
 val WelcomeMeshPalettes: List<MeshPalette> = listOf(
-    // Red, violet, ember.
-    MeshPalette(listOf(Color(0xFFFA2D48), Color(0xFF7B2FF7), Color(0xFFFF7A45), Color(0xFF2E1A8A))),
-    // Sunset.
-    MeshPalette(listOf(Color(0xFFFF4E8A), Color(0xFFFF9A3C), Color(0xFFE0245E), Color(0xFF6A1B9A))),
-    // Ocean.
-    MeshPalette(listOf(Color(0xFF1E88E5), Color(0xFF00BFA5), Color(0xFF5E35B1), Color(0xFF0D47A1))),
-    // Aurora.
-    MeshPalette(listOf(Color(0xFF00C853), Color(0xFF00B8D4), Color(0xFF7C4DFF), Color(0xFF1A237E))),
+    // Vexa's warm set: indigo, plum, wine, rust, amber.
+    MeshPalette(listOf(Color(0xFF1C1E3A), Color(0xFF6D324F), Color(0xFFB85C4A), Color(0xFF40263A))),
+    // Dusk.
+    MeshPalette(listOf(Color(0xFF40263A), Color(0xFFB85C4A), Color(0xFFE89F6E), Color(0xFF1C1E3A))),
+    // Ember.
+    MeshPalette(listOf(Color(0xFF6D324F), Color(0xFFE89F6E), Color(0xFF40263A), Color(0xFF1C1E3A))),
+    // Wine and amber.
+    MeshPalette(listOf(Color(0xFF6D324F), Color(0xFFB85C4A), Color(0xFF1C1E3A), Color(0xFFE89F6E))),
     // Grape and rose.
     MeshPalette(listOf(Color(0xFFD500F9), Color(0xFFFF4081), Color(0xFF651FFF), Color(0xFF4A148C))),
     // Gold.
