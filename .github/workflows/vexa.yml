@@ -26,6 +26,7 @@ jobs:
           name: vexa-debug-apk
           path: app/build/outputs/apk/vexa/debug/*.apk
   shots:
+    timeout-minutes: 40
     needs: build
     runs-on: ubuntu-latest
     steps:

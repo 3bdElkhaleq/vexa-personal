@@ -14,8 +14,8 @@ adb shell settings put global transition_animation_scale 0 || true
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 
 node_bounds() {
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1
+  timeout 40 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1
   python3 - "$1" <<'PY'
 import re,sys
 try: t=open('/tmp/ui.xml').read()
@@ -77,8 +77,8 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.txt 2>&1
 
 tap_text Library
 shot 2-dark-library
-tap_text Settings
-sleep 4
+adb shell input tap 975 137; echo "tapped avatar" >> shots/taps.txt
+sleep 5
 shot 3-dark-settings
 
 # Scroll Settings down to the Glass look controls.
@@ -105,7 +105,7 @@ tap_text Library
 shot 6-light-library
 
 # The player: Local music -> the pushed track -> tap it, then the mini player.
-tap_text "Local music"
+tap_text "Local Music"
 sleep 6
 tap_text "Neon Nights"
 sleep 8
