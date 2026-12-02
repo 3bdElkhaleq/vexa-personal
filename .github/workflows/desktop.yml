@@ -14,7 +14,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
       - name: Build Auto Mix native library (Windows DLL)
         shell: pwsh
         run: |
@@ -68,7 +67,10 @@ jobs:
           $pr = Start-Process $e.FullName -ArgumentList "/qn" -Wait -PassThru
           "exe installer exit: $($pr.ExitCode)"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
+          retention-days: 1
+          compression-level: 0
           name: vexa-windows
           path: |
             Vexa-portable.zip
@@ -84,7 +86,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
       - run: sudo apt-get update && sudo apt-get install -y xvfb libxtst6 libxrender1 libxi6 libgl1 fonts-dejavu fonts-noto-core
       - run: chmod +x gradlew
       - name: Compile
@@ -95,6 +96,7 @@ jobs:
         run: timeout 180 xvfb-run -a -s "-screen 0 1440x900x24" ./gradlew :desktop:run --no-daemon || true
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: screenshots
           path: |
             shots/*.png
