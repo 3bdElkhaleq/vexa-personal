@@ -12,7 +12,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
       - name: Install NDK and CMake
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" "ndk;27.0.12077973" || true
       - run: chmod +x gradlew
@@ -22,10 +21,14 @@ jobs:
           cp app/vexa-debug.keystore "$HOME/.android/debug.keystore"
       - run: ./gradlew assembleVexaDebug -Pbitchord.bundleWear=false --no-daemon
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
+          retention-days: 1
+          compression-level: 0
           name: vexa-debug-apk
           path: app/build/outputs/apk/vexa/debug/*.apk
   shots:
+    if: github.event_name == 'workflow_dispatch'
     timeout-minutes: 40
     needs: build
     runs-on: ubuntu-latest
@@ -56,5 +59,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 1
           name: vexa-shots
           path: shots
