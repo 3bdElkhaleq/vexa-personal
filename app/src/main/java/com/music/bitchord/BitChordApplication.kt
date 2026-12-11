@@ -65,8 +65,49 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
 
     @OptIn(UnstableApi::class)
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
+    /**
+     * Diagnostic build: records the stack trace of an uncaught exception in the
+     * public Downloads folder, then lets the platform handle it exactly as
+     * before. Nothing in the app reads the file; a failure to write it is
+     * swallowed, and nothing here can throw into the crash path.
+     */
+    private fun installCrashRecorder() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val trace = java.io.StringWriter().also { writer ->
+                    java.io.PrintWriter(writer).use { error.printStackTrace(it) }
+                }.toString()
+                val text = buildString {
+                    append("\n===== ").append(java.text.DateFormat.getDateTimeInstance().format(java.util.Date()))
+                    append("\nversion ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(')')
+                    append("\nandroid ").append(android.os.Build.VERSION.SDK_INT)
+                    append("  device ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+                    append("\nthread ").append(thread.name).append('\n')
+                    append(trace)
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    val values = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "vexa-crash.txt")
+                        put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+                        put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                    }
+                    val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    if (uri != null) {
+                        contentResolver.openOutputStream(uri, "wa")?.use { it.write(text.toByteArray()) }
+                    }
+                } else {
+                    val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                    java.io.File(dir, "vexa-crash.txt").appendText(text)
+                }
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        installCrashRecorder()
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()

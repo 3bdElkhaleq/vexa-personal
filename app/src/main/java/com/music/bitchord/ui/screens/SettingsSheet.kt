@@ -324,9 +324,13 @@ fun SettingsScreen(
         currentDisplay.resolvePerformanceRefreshRate(performanceRefreshRate)
     }
 
+    // Writes the resolved rate back at most once per visit. Unbounded, a stored
+    // rate that never resolves to itself re-keyed this effect on its own write.
+    var refreshRateReconciled by remember { mutableStateOf(false) }
     LaunchedEffect(selectedPerformanceRefreshRate, performanceRefreshRate) {
-        if (selectedPerformanceRefreshRate != performanceRefreshRate) {
-            AppSettings.setPerformanceRefreshRate(selectedPerformanceRefreshRate)
+        if (!refreshRateReconciled && selectedPerformanceRefreshRate != performanceRefreshRate) {
+            refreshRateReconciled = true
+            runCatching { AppSettings.setPerformanceRefreshRate(selectedPerformanceRefreshRate) }
         }
     }
 
@@ -485,12 +489,16 @@ fun SettingsScreen(
                         icon = SfIcons.Person,
                         iconContent = avatarUrl?.let { url ->
                             {
-                                AsyncImage(
-                                    model = url,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
-                                )
+                                // A picture failing to compose must not take the
+                                // screen with it: the row reads fine without it.
+                                runCatching {
+                                    AsyncImage(
+                                        model = url,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
+                                    )
+                                }
                             }
                         },
                         title = accountTitle,
