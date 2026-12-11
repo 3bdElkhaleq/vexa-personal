@@ -484,23 +484,12 @@ fun SettingsScreen(
                 // signs into are worth typing at this field even though none of
                 // them is named on the row itself.
                 row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
-                    val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
+                    // Diagnostic build: the avatar is not composed at all, so a
+                    // picture that fails to compose cannot take the screen down.
+                    // The row keeps its person icon; the image goes back once the
+                    // crash is pinned.
                     SettingsRow(
                         icon = SfIcons.Person,
-                        iconContent = avatarUrl?.let { url ->
-                            {
-                                // A picture failing to compose must not take the
-                                // screen with it: the row reads fine without it.
-                                runCatching {
-                                    AsyncImage(
-                                        model = url,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
-                                    )
-                                }
-                            }
-                        },
                         title = accountTitle,
                         subtitle = account?.email?.takeIf { it.isNotBlank() }
                             ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),

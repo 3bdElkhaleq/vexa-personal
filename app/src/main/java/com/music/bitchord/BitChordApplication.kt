@@ -63,8 +63,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 
-    @OptIn(UnstableApi::class)
-    @kotlin.OptIn(ExperimentalComposeUiApi::class)
     /**
      * Diagnostic build: records the stack trace of an uncaught exception in the
      * public Downloads folder, then lets the platform handle it exactly as
@@ -105,6 +103,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         }
     }
 
+    @OptIn(UnstableApi::class)
+    @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
         installCrashRecorder()
