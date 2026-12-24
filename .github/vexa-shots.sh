@@ -50,7 +50,10 @@ sleep 3
 # Skip onboarding on the next launch. Ownership back to the app, not root.
 UIDN=$(adb shell stat -c %u /data/data/com.vexa.music | tr -d '\r')
 echo "app uid: $UIDN" > shots/prefs.txt
-printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="onboarding_complete" value="true" /></map>' > /tmp/prefs.xml
+# Onboarding skipped, and the expensive look turned down: this emulator
+# renders on the CPU, and the blur stack alone is enough to ANR the app
+# before its first frame. The screens being shot are rows and text.
+printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="onboarding_complete" value="true" /><boolean name="reduce_animation" value="true" /><boolean name="reduce_dynamic_blur" value="true" /><boolean name="disable_blend_effects" value="true" /><boolean name="liquid_glass" value="false" /><boolean name="progressive_blur" value="false" /><boolean name="animated_canvas" value="false" /></map>' > /tmp/prefs.xml
 adb push /tmp/prefs.xml /data/data/com.vexa.music/shared_prefs/bitchord_settings.xml >> shots/prefs.txt 2>&1
 adb shell chown $UIDN:$UIDN /data/data/com.vexa.music/shared_prefs/bitchord_settings.xml >> shots/prefs.txt 2>&1
 adb shell chmod 660 /data/data/com.vexa.music/shared_prefs/bitchord_settings.xml >> shots/prefs.txt 2>&1
