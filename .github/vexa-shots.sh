@@ -39,8 +39,11 @@ has_text() { node_bounds "$1" > /dev/null 2>&1; }
 # Root, then a first launch so the app's data dir exists with its own owner.
 adb root > /dev/null 2>&1 || true
 sleep 3
+# No crash/ANR dialogs: this emulator is slow enough that the system's own
+# "isn't responding" panel would otherwise sit over every screenshot.
+adb shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 || true
 adb shell am start -n com.vexa.music/com.music.bitchord.MainActivity > shots/start1.txt 2>&1
-sleep 25
+sleep 40
 adb shell am force-stop com.vexa.music
 sleep 3
 
@@ -58,6 +61,7 @@ adb shell am start -n com.vexa.music/com.music.bitchord.MainActivity > shots/sta
 
 for i in $(seq 1 10); do
   sleep 15
+  if has_text "Remind Me Later"; then tap_text "Remind Me Later"; continue; fi
   if has_text "Wait"; then tap_text "Wait"; continue; fi
   if has_text "Close app"; then tap_text "Wait"; continue; fi
   if has_text "Your name"; then
