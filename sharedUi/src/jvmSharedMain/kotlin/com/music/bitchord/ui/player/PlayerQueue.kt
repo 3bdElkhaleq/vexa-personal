@@ -406,7 +406,7 @@ internal fun InlineQueue(
                 val song = track.song
                 song.title.contains(needle, ignoreCase = true) ||
                     song.artist.contains(needle, ignoreCase = true) ||
-                    song.albumName.contains(needle, ignoreCase = true)
+                    song.albumName?.contains(needle, ignoreCase = true) == true
             }
         }
     }
@@ -564,7 +564,7 @@ internal fun InlineQueue(
                     Icon(
                         imageVector = if (searching) Icons.Rounded.Close else Icons.Rounded.Search,
                         contentDescription = stringResource(
-                            if (searching) R.string.queue_search_close else R.string.queue_search,
+                            if (searching) Res.string.queue_search_close else Res.string.queue_search,
                         ),
                         tint = Color.White,
                     )
@@ -591,7 +591,7 @@ internal fun InlineQueue(
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            text = stringResource(R.string.queue_search_hint),
+                            text = stringResource(Res.string.queue_search_hint),
                             style = MaterialTheme.typography.bodyLarge,
                             color = Color.White.copy(alpha = 0.5f),
                         )
@@ -636,7 +636,7 @@ internal fun InlineQueue(
                     if (matches.isEmpty()) {
                         item {
                             Text(
-                                text = stringResource(R.string.queue_search_empty),
+                                text = stringResource(Res.string.queue_search_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White.copy(alpha = 0.6f),
                                 modifier = Modifier.padding(vertical = 24.dp),
