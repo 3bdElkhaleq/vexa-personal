@@ -46,6 +46,45 @@ class SleepTimerTest {
         assertEquals(0.0f, SleepTimer.calculateFadeVolume(-100L, fadeOutEnabled = true), 0.001f)
     }
 
+    @Test
+    fun `the playlist ends at its last own track, whatever radio follows`() {
+        // Two queued tracks, then two AutoPlay suggestions.
+        val queue = listOf(false, false, true, true)
+        assertEquals(false, SleepTimer.endsOwnQueue(queue, 0))
+        assertEquals(true, SleepTimer.endsOwnQueue(queue, 1))
+        // An AutoPlay track is not the playlist, so it ends nothing either.
+        assertEquals(true, SleepTimer.endsOwnQueue(queue, 2))
+    }
+
+    @Test
+    fun `a queue with no radio ends on its last track`() {
+        val queue = listOf(false, false, false)
+        assertEquals(false, SleepTimer.endsOwnQueue(queue, 0))
+        assertEquals(false, SleepTimer.endsOwnQueue(queue, 1))
+        assertEquals(true, SleepTimer.endsOwnQueue(queue, 2))
+    }
+
+    @Test
+    fun `no index ends the playlist`() {
+        assertEquals(false, SleepTimer.endsOwnQueue(emptyList(), -1))
+        assertEquals(false, SleepTimer.endsOwnQueue(listOf(false), -1))
+    }
+
+    @Test
+    fun `only one kind of sleep timer is armed at a time`() {
+        SleepTimer.startAfterPlaylist()
+        assertEquals(true, SleepTimer.afterPlaylist.value)
+        assertEquals(false, SleepTimer.afterTrack.value)
+        assertEquals(null, SleepTimer.tracksLeft.value)
+        assertEquals(true, SleepTimer.isRunning)
+        SleepTimer.startAfterTracks(3)
+        assertEquals(false, SleepTimer.afterPlaylist.value)
+        SleepTimer.startAfterTrack()
+        assertEquals(null, SleepTimer.tracksLeft.value)
+        SleepTimer.cancel()
+        assertEquals(false, SleepTimer.isRunning)
+    }
+
     private fun fakePlayer(): Player = Proxy.newProxyInstance(
         Player::class.java.classLoader,
         arrayOf(Player::class.java),
