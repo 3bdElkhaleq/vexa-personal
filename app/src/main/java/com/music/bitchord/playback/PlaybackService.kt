@@ -1210,6 +1210,11 @@ class PlaybackService : MediaLibraryService() {
             // session is currently pointed at.
             val exoPlayer = player ?: return
             if (state == Player.STATE_ENDED) {
+                // "Sleep after the playlist": a queue that runs out with this
+                // armed has reached the end of the playlist, so the radio must
+                // not refill it and start playing again on the back of a timer
+                // that meant stop. Read before the cancel below clears it.
+                val sleepAtQueueEnd = SleepTimer.afterPlaylist.value
                 SleepTimer.cancel()
                 // The queue ran dry, so no transition will ever close the last
                 // track out. Without this its history entry keeps whatever
@@ -1234,7 +1239,7 @@ class PlaybackService : MediaLibraryService() {
                 // track finish before anything is appended. There will be no
                 // item transition to run the ordinary refill path, so give the
                 // still-enabled empty queue another chance here.
-                refreshAutoplayIfQueueEmpty()
+                if (!sleepAtQueueEnd) refreshAutoplayIfQueueEmpty()
             }
         }
 
@@ -3881,6 +3886,10 @@ class PlaybackService : MediaLibraryService() {
         if (boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) {
             return
         }
+        // "Sleep after the playlist" is the listener saying the queue's own
+        // tracks are the whole listen. Appending radio after them is exactly
+        // the handover the timer exists to stop, so no top-up while it waits.
+        if (SleepTimer.afterPlaylist.value) return
         val current = exoPlayer.currentMediaItem?.toSong() ?: return
         if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += current
         // In a party the server's queue is the one being topped up, and this
@@ -4569,6 +4578,21 @@ class PlaybackService : MediaLibraryService() {
         if (ended && SleepTimer.afterTrack.value) {
             pauseActiveForSleep()
             SleepTimer.cancel()
+        }
+        // "Sleep after the playlist": the track that just ended was the last
+        // one of the listener's own queue, so what follows is AutoPlay's radio
+        // (or the top of a repeat-all loop) rather than the playlist carrying
+        // on. Stopping here is the whole point of the option.
+        if (ended && SleepTimer.afterPlaylist.value) {
+            val endedIndex = if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                exoPlayer.currentMediaItemIndex
+            } else {
+                exoPlayer.currentMediaItemIndex - 1
+            }
+            if (ownQueueEndsAt(exoPlayer, endedIndex)) {
+                pauseActiveForSleep()
+                SleepTimer.cancel()
+            }
         }
         if (exoPlayer.isPlaying) registerCurrentPlay()
         savePlaybackState(exoPlayer)
@@ -10964,6 +10988,26 @@ internal fun lyricsSettingChanges(
 
 /** The session wrapper when present, because it routes pause to the active speaker. */
 internal fun sleepPauseTarget(sessionPlayer: Player?, localPlayer: Player?): Player? = sessionPlayer ?: localPlayer
+
+/**
+ * Whether the listener's own tracks in [player]'s queue end at [index] —
+ * everything after it came from AutoPlay's radio.
+ */
+internal fun ownQueueEndsAt(player: Player, index: Int): Boolean {
+    if (index < 0) return false
+    val fromAutoplay = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).fromAutoplay }
+    return SleepTimer.endsOwnQueue(fromAutoplay, index)
+}
+
+/**
+ * Whether a sleep fade-out is due on what [player] is playing now: "after this
+ * song", or "after the playlist" while that song is the playlist's last own
+ * track. Crossfade and AutoMix read this instead of [SleepTimer.afterTrack] so
+ * a blend is never started into the track a timer means to stop before.
+ */
+internal fun sleepFadeDue(player: Player): Boolean =
+    SleepTimer.afterTrack.value ||
+        (SleepTimer.afterPlaylist.value && ownQueueEndsAt(player, player.currentMediaItemIndex))
 
 /** A valid index even when the player is empty. */
 internal fun safeCurrentIndex(current: Int, count: Int): Int =

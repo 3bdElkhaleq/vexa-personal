@@ -39,6 +39,16 @@ object SleepTimer {
      */
     val tracksLeft = MutableStateFlow<Int?>(null)
 
+    /**
+     * Pause when the listener's own queue runs out, rather than handing over to
+     * AutoPlay's radio tail or to the top of a repeat-all loop.
+     *
+     * Like [afterTrack] this is an event and not a deadline: the queue reaching
+     * its last own track is something the player reports, and a queue that is
+     * reordered or extended while the timer waits still reaches that end once.
+     */
+    val afterPlaylist = MutableStateFlow(false)
+
     /** Durations offered in the picker. */
     val PRESETS = listOf(15, 30, 45, 60)
 
@@ -59,11 +69,13 @@ object SleepTimer {
         (minutes - STEP_MINUTES).toFloat() / (MAX_MINUTES - STEP_MINUTES)
 
     /** Whether any kind of timer is currently armed. */
-    val isRunning: Boolean get() = deadline.value != null || afterTrack.value || tracksLeft.value != null
+    val isRunning: Boolean get() =
+        deadline.value != null || afterTrack.value || tracksLeft.value != null || afterPlaylist.value
 
     fun start(minutes: Int) {
         afterTrack.value = false
         tracksLeft.value = null
+        afterPlaylist.value = false
         this.minutes.value = minutes
         deadline.value = SystemClock.elapsedRealtime() + minutes * 60_000L
     }
@@ -73,6 +85,7 @@ object SleepTimer {
         minutes.value = null
         deadline.value = null
         tracksLeft.value = null
+        afterPlaylist.value = false
         afterTrack.value = true
     }
 
@@ -81,7 +94,17 @@ object SleepTimer {
         minutes.value = null
         deadline.value = null
         afterTrack.value = false
+        afterPlaylist.value = false
         tracksLeft.value = count.coerceAtLeast(1)
+    }
+
+    /** Pause once the playlist queued right now has played through. */
+    fun startAfterPlaylist() {
+        minutes.value = null
+        deadline.value = null
+        afterTrack.value = false
+        tracksLeft.value = null
+        afterPlaylist.value = true
     }
 
     fun cancel() {
@@ -89,6 +112,19 @@ object SleepTimer {
         deadline.value = null
         afterTrack.value = false
         tracksLeft.value = null
+        afterPlaylist.value = false
+    }
+
+    /**
+     * Whether the listener's own tracks in a queue end at [index]: everything
+     * queued after it came from AutoPlay's radio, so the playlist itself is
+     * over once that item finishes.
+     *
+     * @param fromAutoplay one flag per queued item, in queue order.
+     */
+    fun endsOwnQueue(fromAutoplay: List<Boolean>, index: Int): Boolean {
+        if (index < 0) return false
+        return fromAutoplay.drop(index + 1).none { !it }
     }
 
     /** How long is left, or null when no timer is running. */

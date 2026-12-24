@@ -1110,11 +1110,13 @@ class CrossfadeController(
 
         player.currentMediaItem?.mediaId?.let { plannedTransition = it to duration - fade }
         val remaining = duration - player.currentPosition
-        if (SleepTimer.afterTrack.value) {
-            // The sleep timer is due when this track ends. There is no next
-            // track to arm a crossfade into, so run the same fade-out this
-            // pair would otherwise have used against silence instead — see
-            // [beginSleepFadeOut]. No arm-lead margin: nothing is buffering.
+        if (sleepFadeDue(player)) {
+            // A sleep timer is due when this track ends, either because it is
+            // the song the listener meant or because it is the last of their
+            // playlist. There is no next track to arm a crossfade into, so run
+            // the same fade-out this pair would otherwise have used against
+            // silence instead. See [beginSleepFadeOut]. No arm-lead margin:
+            // nothing is buffering.
             if (remaining > fade) return
             beginSleepFadeOut(fade)
             return
@@ -1308,10 +1310,10 @@ class CrossfadeController(
                 plan.incomingPlaybackRate / plan.outgoingPlaybackRate.coerceAtLeast(0.01),
             )
         }
-        if (SleepTimer.afterTrack.value) {
+        if (sleepFadeDue(player)) {
             // Automix would start blending into the next track here; the sleep
             // timer means there is no next track, so run the same fade-out
-            // against silence instead — see [beginSleepFadeOut].
+            // against silence instead. See [beginSleepFadeOut].
             if (remaining > 0L) return
             beginSleepFadeOut(fade)
             return
@@ -2470,7 +2472,7 @@ class CrossfadeController(
         // The listener turned the timer off mid-fade — nothing left to do but
         // hand the track back at full volume and let ordinary transition
         // logic resume next tick.
-        if (!SleepTimer.afterTrack.value) {
+        if (!sleepFadeDue(out)) {
             out.volume = 1f
             outgoing = null
             phase = Phase.IDLE
@@ -2568,7 +2570,7 @@ class CrossfadeController(
         !LoopMixRenderer.available -> "no renderer"
         AppSettings.playbackSpeed.value != 1f -> "playback speed is not 1x"
         player.skipSilenceEnabled -> "skip silence is on"
-        SleepTimer.afterTrack.value -> "sleep timer"
+        sleepFadeDue(player) -> "sleep timer"
         state.current != TrackAnalysisState.ANALYSED || state.next != TrackAnalysisState.ANALYSED -> "waiting on analysis"
         isSourceBacked(current) || isSourceBacked(next) -> "analysed off another recording"
         loopPortOf(player)?.supportsLoopMix != true -> "this output can't take it"

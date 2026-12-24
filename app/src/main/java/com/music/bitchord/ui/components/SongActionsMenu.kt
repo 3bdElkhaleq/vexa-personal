@@ -673,6 +673,7 @@ private fun PlaybackSpeedPicker(palette: ArtworkPalette, onBack: () -> Unit) {
 private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
     val chosen by SleepTimer.minutes.collectAsStateWithLifecycle()
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()
+    val afterPlaylist by SleepTimer.afterPlaylist.collectAsStateWithLifecycle()
     val tracksLeft by SleepTimer.tracksLeft.collectAsStateWithLifecycle()
     val countdown = sleepTimerCountdown()
     // A running timer no preset matches is a custom one: the row ticks and names it.
@@ -699,6 +700,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
                 countdown != null -> stringResource(R.string.pause_countdown, countdown)
                 tracksLeft != null -> stringResource(R.string.songs_left, tracksLeft ?: 0)
                 afterTrack -> stringResource(R.string.pause_after_song)
+                afterPlaylist -> stringResource(R.string.pause_after_playlist)
                 else -> stringResource(R.string.pause_after_a_while)
             },
             onBack = onBack,
@@ -713,6 +715,17 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             accent = palette.accent,
         ) {
             SleepTimer.startAfterTrack()
+            onBack()
+        }
+        // The other end of a listen: the whole queue rather than one track, so
+        // AutoPlay's radio does not carry on after the playlist it was queued
+        // from has finished.
+        SleepOption(
+            label = stringResource(R.string.after_playlist),
+            selected = afterPlaylist,
+            accent = palette.accent,
+        ) {
+            SleepTimer.startAfterPlaylist()
             onBack()
         }
         // A count of songs rather than a clock: the two people actually
@@ -758,7 +771,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             iconTint = palette.accent,
         )
 
-        if (chosen != null || afterTrack || tracksLeft != null) {
+        if (chosen != null || afterTrack || afterPlaylist || tracksLeft != null) {
             ActionRow(SfIcons.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
                 SleepTimer.cancel()
                 onBack()
@@ -926,10 +939,12 @@ private fun SleepOption(
 @Composable
 private fun sleepTimerStatus(): String? {
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()
+    val afterPlaylist by SleepTimer.afterPlaylist.collectAsStateWithLifecycle()
     val tracksLeft by SleepTimer.tracksLeft.collectAsStateWithLifecycle()
     return sleepTimerCountdown()
         ?: tracksLeft?.let { stringResource(R.string.songs_left, it) }
         ?: stringResource(R.string.after_this_song).takeIf { afterTrack }
+        ?: stringResource(R.string.after_playlist).takeIf { afterPlaylist }
 }
 
 /** Live "m:ss" until the sleep timer fires, or null when none is running. */

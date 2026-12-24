@@ -478,6 +478,7 @@
     <string name="add_addon">Add an addon</string>
     <string name="add_addon_detail">Point BitChord at an addon server you host or were given a link to</string>
     <string name="add_to_queue">Add to queue</string>
+    <string name="after_playlist">After the playlist</string>
     <string name="after_this_song">After this song</string>
     <string name="always_on">Always on</string>
     <string name="api_token">API token</string>
@@ -688,6 +689,7 @@
     <string name="open_album">Open album</string>
     <string name="open_artist">Open artist</string>
     <string name="pause_after_a_while">Pause playback after a while</string>
+    <string name="pause_after_playlist">Pausing when the playlist ends</string>
     <string name="pause_after_song">Pausing when this song ends</string>
     <string name="pause_countdown">%1$s until playback pauses</string>
     <string name="play_to_preview">Play something to fill in the preview.</string>
