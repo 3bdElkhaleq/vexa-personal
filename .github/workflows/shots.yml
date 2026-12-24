@@ -1,0 +1,35 @@
+name: Shots
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/shots.yml']
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libxtst6 libxrender1 libxi6 libgl1 fonts-dejavu fonts-noto-core
+      - run: chmod +x gradlew
+      - name: Compile
+        run: ./gradlew :desktop:classes --no-daemon --stacktrace
+      - name: Run under Xvfb and take screenshots
+        env:
+          BITCHORD_SCREENSHOT_DIR: ${{ github.workspace }}/shots
+        run: timeout 180 xvfb-run -a -s "-screen 0 1440x900x24" ./gradlew :desktop:run --no-daemon || true
+      - name: Print screenshots as hex
+        if: always()
+        run: |
+          cd shots 2>/dev/null || exit 0
+          for f in *.png; do
+            echo "===FILE $f $(stat -c%s "$f") $(sha256sum "$f" | cut -d' ' -f1)"
+            od -An -v -tx1 "$f" | tr -d ' \n' | fold -w 200 | sed 's/^/H|/'
+            echo "===END $f"
+          done
+          echo "===TEXT local-test.txt"
+          cat local-test.txt 2>/dev/null || true
+          echo "===ENDTEXT"
