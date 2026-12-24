@@ -1,6 +1,11 @@
 name: Desktop (Windows)
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release tag to upload the Windows files to (leave empty to skip)'
+        required: false
+        default: ''
   push:
     branches: [desktop]
     paths: ['desktop/**', 'native/**', 'shared/**', 'settings.gradle.kts', '.github/workflows/desktop.yml']
@@ -8,6 +13,8 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -68,6 +75,7 @@ jobs:
           "exe installer exit: $($pr.ExitCode)"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         with:
           retention-days: 1
           compression-level: 0
@@ -77,6 +85,18 @@ jobs:
             desktop/build/compose/binaries/main/exe/*.exe
             desktop/build/compose/binaries/main/msi/*.msi
           if-no-files-found: warn
+
+      - name: Upload the Windows files to the release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" \
+            Vexa-portable.zip \
+            desktop/build/compose/binaries/main/exe/*.exe \
+            desktop/build/compose/binaries/main/msi/*.msi \
+            --clobber
 
   screenshots:
     runs-on: ubuntu-latest
