@@ -11,7 +11,7 @@ on:
         required: false
         default: 'true'
   push:
-    branches: [apk-ui2, android-dev-1]
+    branches: [apk-ui2]
 
 # The artifact store is full on this account, so builds go straight to a
 # release instead: a draft one, which stays out of the releases page until it
