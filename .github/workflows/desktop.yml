@@ -108,18 +108,10 @@ jobs:
         run: |
           cd shots 2>/dev/null || exit 0
           ls -l *.png || true
-          command -v ffmpeg || echo "no ffmpeg"
           for f in *.png; do
-            out="${f%.png}.jpg"
-            if command -v ffmpeg >/dev/null; then
-              ffmpeg -y -loglevel error -i "$f" -q:v 2 "$out" || out="$f"
-            else
-              out="$f"
-            fi
-            echo "===BEGIN $out $(stat -c%s "$out")"
-            base64 -w 200 "$out"
-            echo
-            echo "===END $out"
+            echo "===FILE $f $(stat -c%s "$f") $(sha256sum "$f" | cut -d' ' -f1)"
+            base64 -w 200 "$f" | sed 's/^/S|/'
+            echo "===END $f"
           done
       - uses: actions/upload-artifact@v4
         continue-on-error: true
