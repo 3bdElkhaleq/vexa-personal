@@ -151,7 +151,8 @@ private const val DARK_INDICATOR_OPACITY = 0.14f
 @Composable
 fun Modifier.vexaGlassPanel(shape: CornerBasedShape): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
-    return if (useGlass) {
+    val backdrop by AppSettings.glassBackdrop.collectAsStateWithLifecycle()
+    return if (useGlass && backdrop) {
         liquidGlass(shape)
     } else {
         lightweightLiquidGlass(shape, fallbackColor = MaterialTheme.colorScheme.surfaceVariant)

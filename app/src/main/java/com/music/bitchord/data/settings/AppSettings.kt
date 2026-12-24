@@ -567,6 +567,22 @@ object AppSettings {
      */
     val progressiveBlur = MutableStateFlow(false)
 
+    /**
+     * Live backdrop blur on cards and panels: each surface records what is
+     * behind it and blurs that recording every frame.
+     *
+     * Off by default, and the reason is the frame budget rather than taste. A
+     * page of grouped cards stacks one capture per card, so a scrolling list
+     * re-blurs a dozen or more surfaces per frame on top of the animated mesh;
+     * on a phone that is not a flagship that is the difference between a smooth
+     * scroll and a slideshow, and the recording itself is what the app's memory
+     * pressure was made of. The tint, the rim and the tint's own translucency
+     * are unchanged, so a panel over the mesh still reads as glass — see
+     * [com.music.bitchord.ui.components.lightweightLiquidGlass]. Turn it on to
+     * get the sampled, refracted glass back.
+     */
+    val glassBackdrop = MutableStateFlow(false)
+
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
@@ -1156,6 +1172,7 @@ object AppSettings {
         glassBorder.value = prefs.getBoolean(KEY_GLASS_BORDER, true)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
+        glassBackdrop.value = prefs.getBoolean(KEY_GLASS_BACKDROP, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
@@ -1714,6 +1731,11 @@ object AppSettings {
     fun setProgressiveBlur(value: Boolean) {
         progressiveBlur.value = value
         prefs.edit().putBoolean(KEY_PROGRESSIVE_BLUR, value).apply()
+    }
+
+    fun setGlassBackdrop(value: Boolean) {
+        glassBackdrop.value = value
+        prefs.edit().putBoolean(KEY_GLASS_BACKDROP, value).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -2525,6 +2547,7 @@ object AppSettings {
     private const val KEY_GLASS_OPACITY = "glass_opacity"
     private const val KEY_GLASS_BORDER = "glass_border"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
+    private const val KEY_GLASS_BACKDROP = "glass_backdrop"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"

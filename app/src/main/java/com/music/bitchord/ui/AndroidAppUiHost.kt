@@ -17,6 +17,7 @@ object AndroidAppUiHost : AppUiHost {
     override val glassBlur = AppSettings.glassBlur
     override val glassOpacity = AppSettings.glassOpacity
     override val glassBorder = AppSettings.glassBorder
+    override val glassBackdrop = AppSettings.glassBackdrop
     override val pinnedPlaylists = AppSettings.pinnedPlaylists
     override val librarySort = AppSettings.librarySort
 

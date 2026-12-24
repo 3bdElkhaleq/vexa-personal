@@ -36,8 +36,13 @@ jobs:
           mkdir -p "$HOME/.android"
           cp app/vexa-debug.keystore "$HOME/.android/debug.keystore"
       - run: ./gradlew assembleVexaDebug -Pbitchord.bundleWear=false --no-daemon
+      # R8, signed with the Vexa debug key so it installs over the debug APK.
+      # continue-on-error: a shrinker problem must not cost the debug assets.
+      - name: Build the release APKs (R8)
+        continue-on-error: true
+        run: ./gradlew assembleVexaRelease -Pbitchord.bundleWear=false -PvexaDebugSign --no-daemon
       - name: Upload the APKs to the draft release
-        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
@@ -47,8 +52,12 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Vexa Android $TAG" \
             --notes "Draft build from ${GITHUB_SHA}. Not published until the user says so."
-          ls -l app/build/outputs/apk/vexa/debug/
-          gh release upload "$TAG" app/build/outputs/apk/vexa/debug/*.apk --clobber
+          ls -l app/build/outputs/apk/vexa/debug/ || true
+          ls -l app/build/outputs/apk/vexa/release/ || true
+          for f in app/build/outputs/apk/vexa/debug/*.apk app/build/outputs/apk/vexa/release/*.apk; do
+            [ -f "$f" ] || continue
+            gh release upload "$TAG" "$f" --clobber
+          done
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
   shots:
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.take_shots != 'false'

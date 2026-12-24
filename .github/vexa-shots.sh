@@ -1,6 +1,13 @@
 #!/bin/bash
 mkdir -p shots
-adb install -r apk/*x86_64*.apk > shots/install.txt 2>&1
+# The release build is the one worth judging: R8, non-debuggable. Fall back to
+# the debug APK only when the release one did not build.
+REL=$(ls apk/*x86_64*release*.apk 2>/dev/null | head -1)
+if [ -n "$REL" ]; then
+  adb install -r "$REL" > shots/install.txt 2>&1
+else
+  adb install -r apk/*x86_64*debug*.apk > shots/install.txt 2>&1
+fi
 
 # A real track for the player shots, and the storage grant to see it.
 ffmpeg -y -f lavfi -i "sine=frequency=440:duration=45" -metadata title="Neon Nights" -metadata artist="Aya Mariam" -metadata album="Daily Mix 01" /tmp/neon.mp3 > /dev/null 2>&1
@@ -87,6 +94,9 @@ shot 2-dark-library
 adb shell input tap 975 137; echo "tapped avatar" >> shots/taps.txt
 sleep 5
 shot 3-dark-settings
+# The screen he says closes the app: the crash buffer is what names the
+# exception, if there is one.
+adb logcat -b crash -d > shots/crash-settings.txt 2>&1
 
 # Scroll Settings down to the Glass look controls.
 for i in 1 2 3 4 5; do
@@ -144,5 +154,9 @@ tap_text "1.25"
 shot 13-dark-playback-speed-set
 
 adb logcat -d > shots/logcat.txt 2>&1
+adb logcat -b crash -d > shots/crash-buffer.txt 2>&1
+adb shell dumpsys dropbox --print data_app_crash > shots/dropbox-crash.txt 2>&1 || true
+adb shell dumpsys dropbox --print data_app_anr > shots/dropbox-anr.txt 2>&1 || true
+adb shell dumpsys meminfo com.vexa.music > shots/meminfo.txt 2>&1 || true
 adb pull /data/anr/traces.txt shots/traces.txt > /dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui-final.xml >/dev/null 2>&1

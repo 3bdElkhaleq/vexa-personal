@@ -256,6 +256,7 @@ fun SettingsScreen(
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassBackdrop by AppSettings.glassBackdrop.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
     val glassOpacity by AppSettings.glassOpacity.collectAsStateWithLifecycle()
@@ -1228,6 +1229,17 @@ fun SettingsScreen(
                         title = progressiveBlurTitle,
                         checked = progressiveBlur,
                         onCheckedChange = AppSettings::setProgressiveBlur,
+                    )
+                }
+                // Off by default: a page of cards is one backdrop capture per
+                // card, and that is what a scroll cannot afford. See
+                // [AppSettings.glassBackdrop].
+                val glassBackdropTitle = stringResource(R.string.glass_backdrop)
+                row(glassBackdropTitle, "glass", "blur", "backdrop", "performance", "lag", divided = false) {
+                    SettingsSubRow(
+                        title = glassBackdropTitle,
+                        checked = glassBackdrop,
+                        onCheckedChange = AppSettings::setGlassBackdrop,
                     )
                 }
                 // The glass look itself: frost, tint and edge, live on every
