@@ -30,6 +30,15 @@ object SleepTimer {
      */
     val afterTrack = MutableStateFlow(false)
 
+    /**
+     * Songs still to play before pausing, when "after N songs" is armed.
+     *
+     * Counted down by [PlaybackService] as tracks end, for the same reason
+     * [afterTrack] is an event and not a deadline: a queue that reorders or
+     * repeats itself still ends its tracks exactly once.
+     */
+    val tracksLeft = MutableStateFlow<Int?>(null)
+
     /** Durations offered in the picker. */
     val PRESETS = listOf(15, 30, 45, 60)
 
@@ -50,10 +59,11 @@ object SleepTimer {
         (minutes - STEP_MINUTES).toFloat() / (MAX_MINUTES - STEP_MINUTES)
 
     /** Whether any kind of timer is currently armed. */
-    val isRunning: Boolean get() = deadline.value != null || afterTrack.value
+    val isRunning: Boolean get() = deadline.value != null || afterTrack.value || tracksLeft.value != null
 
     fun start(minutes: Int) {
         afterTrack.value = false
+        tracksLeft.value = null
         this.minutes.value = minutes
         deadline.value = SystemClock.elapsedRealtime() + minutes * 60_000L
     }
@@ -62,13 +72,23 @@ object SleepTimer {
     fun startAfterTrack() {
         minutes.value = null
         deadline.value = null
+        tracksLeft.value = null
         afterTrack.value = true
+    }
+
+    /** Pause once [count] more tracks have played. */
+    fun startAfterTracks(count: Int) {
+        minutes.value = null
+        deadline.value = null
+        afterTrack.value = false
+        tracksLeft.value = count.coerceAtLeast(1)
     }
 
     fun cancel() {
         minutes.value = null
         deadline.value = null
         afterTrack.value = false
+        tracksLeft.value = null
     }
 
     /** How long is left, or null when no timer is running. */

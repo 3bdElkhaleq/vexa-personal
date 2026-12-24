@@ -15,6 +15,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,6 +80,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -389,6 +392,24 @@ internal fun InlineQueue(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
     val tracks = remember(queue, currentIndex, showHistory) { splitQueue(queue, currentIndex, showHistory) }
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    // Search reads the queue as it stands instead of rebuilding it: every row
+    // keeps the index it holds in the timeline, so jumping to a match, or
+    // removing one, still acts on the track the finger pointed at.
+    val needle = query.trim()
+    val matches = remember(needle, tracks) {
+        if (needle.isEmpty()) {
+            emptyList()
+        } else {
+            tracks.rows.filter { track ->
+                val song = track.song
+                song.title.contains(needle, ignoreCase = true) ||
+                    song.artist.contains(needle, ignoreCase = true) ||
+                    song.albumName.contains(needle, ignoreCase = true)
+            }
+        }
+    }
     // A host that hands in no selection gets no Select button; this one just stays inactive.
     val selectionState = selection ?: remember { QueueSelectionState() }
     val canAddAll = onAddAllToPlaylist != null
@@ -535,6 +556,56 @@ internal fun InlineQueue(
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
+            if (!selectionState.active) {
+                IconButton(onClick = {
+                    searching = !searching
+                    if (!searching) query = ""
+                }) {
+                    Icon(
+                        imageVector = if (searching) Icons.Rounded.Close else Icons.Rounded.Search,
+                        contentDescription = stringResource(
+                            if (searching) R.string.queue_search_close else R.string.queue_search,
+                        ),
+                        tint = Color.White,
+                    )
+                }
+            }
+        }
+        if (searching) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.queue_search_hint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White.copy(alpha = 0.5f),
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                        cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(4.dp))
         Box(
@@ -561,6 +632,32 @@ internal fun InlineQueue(
                     .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier),
                 contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = footerHeight + playerDeckInset),
             ) {
+                if (searching && needle.isNotEmpty()) {
+                    if (matches.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.queue_search_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.6f),
+                                modifier = Modifier.padding(vertical = 24.dp),
+                            )
+                        }
+                    }
+                    items(matches, key = { it.key }) { track ->
+                        SwipeableQueueRow(
+                            track = track,
+                            onClick = { jumpTo(track.timelineIndex) },
+                            onLongPress = { onSongMenu(track.timelineIndex, track.song) },
+                            locked = controlsLocked,
+                            selection = selectionState,
+                            swipesEnabled = false,
+                            reduceAnimation = reduceAnimation,
+                            canCommitSwipe = canCommitSwipe,
+                            commitSwipe = commitSwipe,
+                            modifier = queueMotion(reduceAnimation),
+                        )
+                    }
+                } else {
                 queueHeadingItem(
                     "header-history", tracks.history.isNotEmpty(), reduceAnimation,
                     hasPreviousSection = false,
@@ -644,6 +741,7 @@ internal fun InlineQueue(
                 if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, jumpTo, onSongMenu,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
+                }
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned

@@ -4551,6 +4551,18 @@ class PlaybackService : MediaLibraryService() {
         // in between is Discord's own arithmetic.
         if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
 
+        // "Sleep after N songs": every track that ends spends one of them,
+        // and the last one pauses instead of handing over to the next.
+        if (ended) {
+            SleepTimer.tracksLeft.value?.let { left ->
+                if (left <= 1) {
+                    pauseActiveForSleep()
+                    SleepTimer.cancel()
+                } else {
+                    SleepTimer.tracksLeft.value = left - 1
+                }
+            }
+        }
         // "Sleep after this song": the queue moving on by itself is the
         // moment the track the user meant has finished. REPEAT counts
         // too, or the timer would never fire with repeat-one on.
