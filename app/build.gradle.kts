@@ -219,6 +219,20 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
+
+    /*
+     * A release build signed with the same debug key the debug APK uses, so it
+     * installs over it on the same phone rather than beside it:
+     * `./gradlew assembleVexaRelease -PvexaDebugSign`.
+     *
+     * This is how a build gets R8 without a release keystore on CI. It matters
+     * more than it sounds: a debug build is interpreted and verified at runtime,
+     * and the whole of the Compose UI runs measurably slower for it, which is
+     * not what anyone should be judging the app's smoothness on.
+     */
+    if (project.hasProperty("vexaDebugSign")) {
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("debug")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -52,12 +52,16 @@ fun Modifier.vexaGlassCard(
     val blur by AppUi.host.glassBlur.collectAsState()
     val opacity by AppUi.host.glassOpacity.collectAsState()
     val borderOn by AppUi.host.glassBorder.collectAsState()
+    val liveBlur by AppUi.host.glassBackdrop.collectAsState()
     val haze = LocalVexaHaze.current
     val fill = MaterialTheme.colorScheme.surface
     val alpha = tintAlpha(opacity)
     val edge = Color.White.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) 0.35f else 0.10f)
 
-    val glassed = if (haze != null) {
+    // A card is a repeated surface: one live frost per card is what a list of
+    // them cannot pay for, so the tint alone is the default and the live blur
+    // is the user's choice. See [com.music.bitchord.data.settings.AppSettings.glassBackdrop].
+    val glassed = if (haze != null && liveBlur) {
         Modifier.optimizedHazeEffect(
             state = haze,
             style = HazeStyle(

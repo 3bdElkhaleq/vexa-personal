@@ -41,6 +41,14 @@ interface AppUiHost {
         get() = MutableStateFlow(true)
 
     /**
+     * Whether cards frost what is behind them live, or just tint themselves.
+     * Off is the cheap answer: a card is a repeated surface, and one backdrop
+     * capture per card is what a scrolling page cannot afford.
+     */
+    val glassBackdrop: StateFlow<Boolean>
+        get() = MutableStateFlow(false)
+
+    /**
      * A release's motion cover, for Home's Top Picks — the same lookup the
      * album page makes. Null is the normal answer, and the only one where the
      * user has animated artwork off or the platform has no lookup.
