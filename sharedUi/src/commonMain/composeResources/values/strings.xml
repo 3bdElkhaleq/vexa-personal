@@ -113,6 +113,10 @@
     <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">Playing %1$s Radio</string>
     <string name="queue">Queue</string>
+    <string name="queue_search">Search the queue</string>
+    <string name="queue_search_close">Close queue search</string>
+    <string name="queue_search_hint">Search this queue</string>
+    <string name="queue_search_empty">Nothing in the queue matches</string>
     <string name="remove_from_liked">Remove from Liked Music</string>
     <string name="add_to_queue">Add to queue</string>
     <string name="remove_from_queue">Remove from queue</string>

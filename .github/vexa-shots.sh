@@ -117,6 +117,25 @@ sleep 6
 shot 8-dark-player
 adb logcat -d -s AndroidRuntime:E > shots/crash2.txt 2>&1
 
+# The controls added on this branch: search inside the queue, and the
+# playback-speed picker in the player's own menu.
+tap_text "Up next"
+shot 9-dark-queue
+tap_text "Search the queue"
+adb shell input text "Neon" > /dev/null 2>&1
+sleep 3
+shot 10-dark-queue-search
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+tap_text "More"
+shot 11-dark-song-menu
+tap_text "Playback speed"
+shot 12-dark-playback-speed
+tap_text "1.25"
+shot 13-dark-playback-speed-set
+
 adb logcat -d > shots/logcat.txt 2>&1
 adb pull /data/anr/traces.txt shots/traces.txt > /dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui-final.xml >/dev/null 2>&1

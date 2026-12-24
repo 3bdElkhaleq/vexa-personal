@@ -1,8 +1,24 @@
 name: Vexa APK
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Draft release tag to upload the APK and screenshots to (e.g. android-v0.2.2). Leave empty to build only.'
+        required: false
+        default: ''
+      take_shots:
+        description: 'Run the emulator screenshot job'
+        required: false
+        default: 'true'
   push:
-    branches: [apk-ui2]
+    branches: [apk-ui2, android-dev-1]
+
+# The artifact store is full on this account, so builds go straight to a
+# release instead: a draft one, which stays out of the releases page until it
+# is published by hand.
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,24 +36,35 @@ jobs:
           mkdir -p "$HOME/.android"
           cp app/vexa-debug.keystore "$HOME/.android/debug.keystore"
       - run: ./gradlew assembleVexaDebug -Pbitchord.bundleWear=false --no-daemon
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
-        with:
-          retention-days: 1
-          compression-level: 0
-          name: vexa-debug-apk
-          path: app/build/outputs/apk/vexa/debug/*.apk
+      - name: Upload the APKs to the draft release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "Vexa Android $TAG" \
+            --notes "Draft build from ${GITHUB_SHA}. Not published until the user says so."
+          ls -l app/build/outputs/apk/vexa/debug/
+          gh release upload "$TAG" app/build/outputs/apk/vexa/debug/*.apk --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
   shots:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.take_shots != 'false'
     timeout-minutes: 40
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: vexa-debug-apk
-          path: apk
+      - name: Fetch the built APKs from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p apk
+          gh release download "$TAG" --pattern '*.apk' --dir apk
+          ls -l apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -56,9 +83,14 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot-save -gpu swiftshader_indirect -memory 4096
           disable-animations: true
           script: bash .github/vexa-shots.sh
-      - uses: actions/upload-artifact@v4
+      - name: Upload the screenshots to the draft release
         if: always()
-        with:
-          retention-days: 1
-          name: vexa-shots
-          path: shots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          ls -l shots || true
+          (cd shots && zip -qr ../vexa-shots.zip .) || true
+          if [ -f vexa-shots.zip ]; then
+            gh release upload "$TAG" vexa-shots.zip --clobber
+          fi

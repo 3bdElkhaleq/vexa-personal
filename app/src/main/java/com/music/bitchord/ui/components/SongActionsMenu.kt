@@ -190,6 +190,7 @@ fun SongActionsMenu(
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
+    var pickingSpeed by remember { mutableStateOf(false) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
@@ -201,6 +202,9 @@ fun SongActionsMenu(
     // A local file or a finished download has no YouTube identity behind it to
     // rate, save, queue into a playlist, fetch again, or share a link for.
     val isOffline = song.localUri != null
+    // Read here so the row can name the rate in force; the player itself
+    // follows the same setting through its own collector.
+    val playbackSpeed by AppSettings.playbackSpeed.collectAsStateWithLifecycle()
 
     val rows: @Composable ColumnScope.() -> Unit = {
         // Groups are drawn as they turn out to have something in them, and the
@@ -395,6 +399,15 @@ fun SongActionsMenu(
                     value = sleepTimerStatus(),
                     accent = palette.accent,
                 ) { pickingSleepTimer = true }
+                // The other control a listener sets for a while and forgets,
+                // and the one thing here that changes how the track sounds
+                // as it is picked.
+                ActionRow(
+                    icon = SfIcons.Performance,
+                    label = stringResource(R.string.playback_speed),
+                    value = playbackSpeedLabel(playbackSpeed),
+                    accent = palette.accent,
+                ) { pickingSpeed = true }
             }
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
@@ -430,6 +443,8 @@ fun SongActionsMenu(
             // the picker in place.
             if (pickingSleepTimer) {
                 SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+            } else if (pickingSpeed) {
+                PlaybackSpeedPicker(palette = palette, onBack = { pickingSpeed = false })
             } else {
                 rows()
             }
@@ -603,11 +618,62 @@ private fun WebDavUploadRow(
     }
 }
 
+/** The rates offered, half speed to double, with 1x in the middle. */
+private val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f)
+
+/** "1x", "1.25x": trailing zeros dropped, so the list reads as rates. */
+private fun playbackSpeedLabel(speed: Float): String {
+    val number = if (speed == speed.toInt().toFloat()) {
+        speed.toInt().toString()
+    } else {
+        String.format(Locale.ROOT, "%.2f", speed).trimEnd('0').trimEnd('.')
+    }
+    return number + "×"
+}
+
+/**
+ * Playback speed. Each row applies as it is picked rather than on the way
+ * out: the change is audible, and someone tuning it by ear wants to hear
+ * every step. The player follows the same setting live.
+ */
+@Composable
+private fun PlaybackSpeedPicker(palette: ArtworkPalette, onBack: () -> Unit) {
+    val speed by AppSettings.playbackSpeed.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth()) {
+        SleepTimerHeader(
+            title = stringResource(R.string.playback_speed),
+            subtitle = stringResource(R.string.playback_speed_subtitle),
+            onBack = onBack,
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+        PLAYBACK_SPEEDS.forEach { option ->
+            SleepOption(
+                label = playbackSpeedLabel(option),
+                selected = kotlin.math.abs(speed - option) < 0.001f,
+                accent = palette.accent,
+            ) {
+                AppSettings.setPlaybackSpeed(option)
+            }
+        }
+        if (speed != 1f) {
+            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+            ActionRow(
+                SfIcons.Close,
+                stringResource(R.string.playback_speed_reset),
+                accent = palette.accent,
+            ) {
+                AppSettings.setPlaybackSpeed(1f)
+            }
+        }
+    }
+}
+
 /** End of track or a duration, plus a way out once one is running. */
 @Composable
 private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
     val chosen by SleepTimer.minutes.collectAsStateWithLifecycle()
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()
+    val tracksLeft by SleepTimer.tracksLeft.collectAsStateWithLifecycle()
     val countdown = sleepTimerCountdown()
     // A running timer no preset matches is a custom one: the row ticks and names it.
     val custom = chosen?.takeIf { it !in SleepTimer.PRESETS }
@@ -631,6 +697,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             title = stringResource(R.string.sleep_timer),
             subtitle = when {
                 countdown != null -> stringResource(R.string.pause_countdown, countdown)
+                tracksLeft != null -> stringResource(R.string.songs_left, tracksLeft ?: 0)
                 afterTrack -> stringResource(R.string.pause_after_song)
                 else -> stringResource(R.string.pause_after_a_while)
             },
@@ -647,6 +714,18 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
         ) {
             SleepTimer.startAfterTrack()
             onBack()
+        }
+        // A count of songs rather than a clock: the two people actually
+        // count when they are falling asleep to an album.
+        listOf(3, 5).forEach { count ->
+            SleepOption(
+                label = stringResource(R.string.sleep_after_songs, count),
+                selected = tracksLeft != null,
+                accent = palette.accent,
+            ) {
+                SleepTimer.startAfterTracks(count)
+                onBack()
+            }
         }
         SleepTimer.PRESETS.forEach { minutes ->
             SleepOption(
@@ -679,7 +758,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             iconTint = palette.accent,
         )
 
-        if (chosen != null || afterTrack) {
+        if (chosen != null || afterTrack || tracksLeft != null) {
             ActionRow(SfIcons.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
                 SleepTimer.cancel()
                 onBack()
@@ -847,7 +926,10 @@ private fun SleepOption(
 @Composable
 private fun sleepTimerStatus(): String? {
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()
-    return sleepTimerCountdown() ?: stringResource(R.string.after_this_song).takeIf { afterTrack }
+    val tracksLeft by SleepTimer.tracksLeft.collectAsStateWithLifecycle()
+    return sleepTimerCountdown()
+        ?: tracksLeft?.let { stringResource(R.string.songs_left, it) }
+        ?: stringResource(R.string.after_this_song).takeIf { afterTrack }
 }
 
 /** Live "m:ss" until the sleep timer fires, or null when none is running. */
