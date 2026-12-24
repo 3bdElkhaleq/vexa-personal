@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.music.bitchord.R
+import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.AuthStore
 import com.music.bitchord.auth.SignedIn
 import com.music.bitchord.auth.GoogleAccountSession
@@ -1641,7 +1642,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // A leftover APK only means "Install Now" for the session that
             // downloaded it — see AppUpdateChecker.clearCache.
             AppUpdateChecker.clearCache(getApplication())
-            AppUpdateChecker.check()
+            // Vexa is its own app on its own private releases. The checker
+            // reads the upstream BitChord feed, so it would offer to install
+            // BitChord over Vexa, at a version number that means nothing here.
+            if (BuildConfig.FLAVOR != "vexa") AppUpdateChecker.check()
         }
     }
 
