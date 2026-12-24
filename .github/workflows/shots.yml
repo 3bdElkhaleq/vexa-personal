@@ -4,6 +4,9 @@ on:
   push:
     paths: ['.github/workflows/shots.yml']
 
+permissions:
+  contents: write
+
 jobs:
   screenshots:
     runs-on: ubuntu-latest
@@ -33,3 +36,18 @@ jobs:
           echo "===TEXT local-test.txt"
           cat local-test.txt 2>/dev/null || true
           echo "===ENDTEXT"
+
+      - name: Publish shots to a throwaway branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ci-shots-data
+          cp shots/*.png ci-shots-data/ 2>/dev/null || true
+          cp shots/*.txt ci-shots-data/ 2>/dev/null || true
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-shots
+          git add -f ci-shots-data
+          git commit -m "ci shots" || true
+          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-shots
