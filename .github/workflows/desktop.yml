@@ -66,16 +66,7 @@ jobs:
           $e = Get-ChildItem desktop/build/compose/binaries/main/exe/*.exe | Select-Object -First 1
           $pr = Start-Process $e.FullName -ArgumentList "/qn" -Wait -PassThru
           "exe installer exit: $($pr.ExitCode)"
-      - name: Build sizes
-        if: always()
-        shell: pwsh
-        run: |
-          Get-ChildItem Vexa-portable.zip -ErrorAction SilentlyContinue | Select-Object Name, Length
-          Get-ChildItem desktop/build/compose/binaries/main/exe/*.exe -ErrorAction SilentlyContinue | Select-Object Name, Length
-          Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi -ErrorAction SilentlyContinue | Select-Object Name, Length
-          Get-ChildItem desktop/build/compose/binaries/main/app -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum | Select-Object Count, Sum
       - uses: actions/upload-artifact@v4
-        continue-on-error: true
         if: github.event_name == 'workflow_dispatch'
         with:
           retention-days: 1
@@ -103,18 +94,7 @@ jobs:
         env:
           BITCHORD_SCREENSHOT_DIR: ${{ github.workspace }}/shots
         run: timeout 180 xvfb-run -a -s "-screen 0 1440x900x24" ./gradlew :desktop:run --no-daemon || true
-      - name: Print screenshots into the log
-        if: always()
-        run: |
-          cd shots 2>/dev/null || exit 0
-          ls -l *.png || true
-          for f in *.png; do
-            echo "===FILE $f $(stat -c%s "$f") $(sha256sum "$f" | cut -d' ' -f1)"
-            base64 -w 200 "$f" | sed 's/^/S|/'
-            echo "===END $f"
-          done
       - uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
           retention-days: 1
           name: screenshots
