@@ -77,9 +77,11 @@ class BeatGridTest {
         val start = BeatGrid.fadeStart(duration, grid, 8_000.0)
         val len = duration - start
         assertTrue(len in 3_500.0..13_000.0, "fade length $len outside the musical window")
-        // A beat of a 120 BPM grid, extended to this track's timeline: whole multiples of 500 ms.
-        val offBeat = abs(((start % 500.0) + 500.0) % 500.0)
-        assertTrue(offBeat < 40.0 || offBeat > 460.0, "fade starts $offBeat ms off the beat")
+        // The fade has to land on a beat of the grid the estimator actually produced, which is a
+        // measured period and not exactly 500 ms.
+        val k = Math.round((start - grid.phaseMs) / grid.periodMs)
+        val offBeat = abs(start - (grid.phaseMs + k * grid.periodMs))
+        assertTrue(offBeat < 30.0, "fade starts $offBeat ms off the nearest beat")
         assertTrue(abs(len - 8_000.0) < 4_000.0, "fade length $len is not near the requested 8 s")
     }
 
