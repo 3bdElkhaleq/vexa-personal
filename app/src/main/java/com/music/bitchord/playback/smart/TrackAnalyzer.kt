@@ -1320,14 +1320,66 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         val inputs = regionInputs(stereo, seconds, deriveFeatures)
 
         val vocalValues = if (features != null) vocalValues(stereo) else null
+        val modelGrid = inputs.forModel?.let { tracker.track(it, offsetSeconds = actualStart) }
         return Region(
-            grid = inputs.forModel?.let { tracker.track(it, offsetSeconds = actualStart) },
+            grid = modelGrid ?: beatGrid(stereo, actualStart),
             vocalMask = if (features != null && vocalValues != null) vocalMask(vocalValues, features, actualStart) else null,
             seconds = seconds,
             features = inputs.derived,
             start = actualStart,
             vocalWindow = vocalValues?.let { CurveWindow(actualStart, VocalSpectrogram.frameRate, it) },
             levelWindow = if (features != null) levelCurve(stereo, actualStart) else null,
+        )
+    }
+
+    /**
+     * A beat grid read from the audio itself, for when the model is not there.
+     *
+     * The model is the better ear, but it is also a 23 MB download, a native
+     * library and an ONNX session, and when any of those is missing this pass
+     * came back with no grid at all and the mix lost its beat. The same window
+     * of audio still has a pulse: [BeatGrid] reads the tempo and the beat phase
+     * from the onset envelope, offline, in milliseconds. It is less sure where
+     * a bar starts than the model is, so the downbeats here are every fourth
+     * beat from the first one.
+     */
+    private fun beatGrid(stereo: AudioDecoder.StereoPcm, offsetSeconds: Double): BeatTracker.Grid? {
+        val rate = stereo.sampleRate
+        if (rate < 8000.0) return null
+        val frames = stereo.left.size
+        if (frames < rate * 6) return null
+        val env = OnsetEnvelope(rate.toInt())
+        // Pushed in small blocks instead of one interleaved copy of the window:
+        // this runs where the analysis already allocates hardest.
+        val chunk = 4096
+        val block = ShortArray(chunk * 2)
+        var i = 0
+        while (i < frames) {
+            val take = minOf(chunk, frames - i)
+            for (k in 0 until take) {
+                block[k * 2] = (stereo.left[i + k] * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+                block[k * 2 + 1] = (stereo.right[i + k] * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+            }
+            env.push(block, take * 2)
+            i += take
+        }
+        val grid = BeatGrid.estimate(env.series(), env.framesPerSecond) ?: return null
+        val lengthMs = frames * 1000.0 / rate
+        val beats = ArrayList<Double>()
+        var t = grid.phaseMs
+        while (t < lengthMs) {
+            beats.add(offsetSeconds + t / 1000.0)
+            t += grid.periodMs
+        }
+        if (beats.size < 4) return null
+        val downbeats = beats.filterIndexed { index, _ -> index % 4 == 0 }
+        return BeatTracker.Grid(
+            beats = beats,
+            downbeats = downbeats,
+            bpm = grid.bpm,
+            beatInterval = grid.periodMs / 1000.0,
+            firstBeat = beats.first(),
+            beatConfidence = grid.confidence,
         )
     }
 
