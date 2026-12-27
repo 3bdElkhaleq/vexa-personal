@@ -19,15 +19,19 @@ import kotlin.math.min
  *
  * Everything here is pure and cheap enough to run on the audio thread once per track.
  */
-class OnsetEnvelope(val sampleRate: Int = 44100, private val frame: Int = 1024) {
+class OnsetEnvelope(val sampleRate: Int = 44100, private val frame: Int = 1024, private val channels: Int = 2) {
     private val flux = ArrayList<Float>(4096)
     private var acc = 0.0
     private var accN = 0
     private var lastLog = 0.0
     private var primed = false
 
-    /** Onset strength per frame; a beat lands as a spike here. */
-    val framesPerSecond: Double get() = sampleRate.toDouble() / frame
+    /**
+     * Onset strength per frame; a beat lands as a spike here. [frame] counts samples as they arrive,
+     * and the player hands over interleaved stereo, so a frame is half as long as a mono one would
+     * be: without the channel factor every tempo came out an octave low.
+     */
+    val framesPerSecond: Double get() = sampleRate.toDouble() * channels / frame
 
     fun reset() {
         flux.clear(); acc = 0.0; accN = 0; primed = false
