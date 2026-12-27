@@ -2,6 +2,7 @@ package bitchord.desktop
 
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
@@ -45,8 +46,10 @@ class OnsetEnvelope(val sampleRate: Int = 44100, private val frame: Int = 1024) 
             if (accN == frame) {
                 val logE = ln(acc / frame + 1.0)
                 if (primed) {
+                    // One entry per frame, zeros included: the series has to stay on a frame grid or
+                    // every lag measured on it means nothing.
                     val d = (logE - lastLog).toFloat()
-                    if (d > 0f) flux.add(d)
+                    flux.add(if (d > 0f) d else 0f)
                 }
                 primed = true
                 lastLog = logE
@@ -66,73 +69,55 @@ object BeatGrid {
     private const val MAX_BPM = 200.0
 
     /**
-     * Autocorrelates the onset envelope over the 60-200 BPM lags and takes the strongest peak,
-     * then finds the phase whose beat positions carry the most onset energy. Null when the audio
-     * has no clear pulse (spoken word, ambient, a track that is one long pad).
+     * Fits a pulse grid to the onset envelope: for every candidate period the onsets are folded
+     * onto a grid and the phase whose grid points sit closest to them is scored, with a soft
+     * tolerance of about one frame so a beat that straddles two frames still counts. The winner is
+     * then chosen with a mild preference for the 90-170 BPM band, because a pulse train fits its own
+     * double just as well and something has to break that tie. Null when nothing fits.
      */
     fun estimate(onsets: FloatArray, fps: Double): Grid? {
         if (fps <= 0 || onsets.size < fps * 6) return null
-        val mean = onsets.sumOf { it.toDouble() } / onsets.size
-        val x = FloatArray(onsets.size) { (onsets[it] - mean).toFloat() }
-        var energy = 0.0
-        for (v in x) energy += v.toDouble() * v
-        if (energy <= 0.0) return null
+        val nz = ArrayList<Int>(onsets.size)
+        val weight = ArrayList<Float>(onsets.size)
+        var total = 0.0
+        for (i in onsets.indices) {
+            val v = onsets[i]
+            if (v > 0f) { nz.add(i); weight.add(v); total += v }
+        }
+        if (nz.size < 8 || total <= 0.0) return null
 
-        val minLag = max(2, (60.0 / MAX_BPM * fps).toInt())
-        val maxLag = (60.0 / MIN_BPM * fps).toInt()
-        if (maxLag >= x.size / 2) return null
-
-        val scores = DoubleArray(maxLag + 2)
-        var best = minLag
-        var bestScore = Double.NEGATIVE_INFINITY
-        for (lag in minLag..maxLag) {
-            var s = 0.0
-            for (i in 0 until x.size - lag) s += x[i].toDouble() * x[i + lag]
-            s /= (x.size - lag)
-            // A lag at half the real tempo correlates nearly as well; weight the musical band.
-            val bpm = 60.0 * fps / lag
-            val w = when {
-                bpm in 90.0..170.0 -> 1.0
-                bpm in 70.0..90.0 || bpm in 170.0..MAX_BPM -> 0.85
-                else -> 0.7
+        val minP = 60.0 / MAX_BPM * fps
+        val maxP = 60.0 / MIN_BPM * fps
+        val sigma = 1.2
+        var bestP = minP
+        var bestPhi = 0.0
+        var bestScore = -1.0
+        var bestConc = 0.0
+        var p = minP
+        while (p <= maxP) {
+            var conc = -1.0
+            var phi = 0.0
+            for (q in 0 until 24) {
+                val ph = p * q / 24.0
+                var s = 0.0
+                for (j in nz.indices) {
+                    val i = nz[j]
+                    val k = Math.round((i - ph) / p).toDouble()
+                    val d = i - (ph + k * p)
+                    if (abs(d) < 2.5) s += weight[j] * exp(-d * d / (2 * sigma * sigma))
+                }
+                if (s > conc) { conc = s; phi = ph }
             }
-            scores[lag] = s * w
-            if (scores[lag] > bestScore) { bestScore = scores[lag]; best = lag }
+            conc /= total
+            val bpm = 60.0 * fps / p
+            val z = ln(bpm / 120.0) / 0.45
+            val score = conc * exp(-0.5 * z * z)
+            if (score > bestScore) { bestScore = score; bestP = p; bestPhi = phi; bestConc = conc }
+            p += 0.25
         }
-
-        val baseline = energy / x.size
-        if (baseline <= 0.0) return null
-        val confidence = bestScore / baseline
-        if (confidence < 0.08) return null
-
-        var period = best.toDouble()
-        if (best > minLag && best < maxLag) {
-            val a = scores[best - 1]
-            val b = scores[best]
-            val c = scores[best + 1]
-            val den = a - 2 * b + c
-            if (den != 0.0) period += 0.5 * (a - c) / den
-        }
-        val periodMs = period * 1000.0 / fps
-        if (periodMs < 250.0 || periodMs > 1100.0) return null
-
-        var bestPhase = 0.0
-        var bestPhaseScore = Double.NEGATIVE_INFINITY
-        val steps = 48
-        for (s in 0 until steps) {
-            val phi = period * s / steps
-            var sum = 0.0
-            var t = phi
-            while (t < x.size) {
-                val i = t.toInt()
-                val frac = t - i
-                val v = if (i + 1 < x.size) x[i] * (1 - frac) + x[i + 1] * frac else x[i].toDouble()
-                sum += v
-                t += period
-            }
-            if (sum > bestPhaseScore) { bestPhaseScore = sum; bestPhase = phi }
-        }
-        return Grid(periodMs, bestPhase * 1000.0 / fps, 60000.0 / periodMs, confidence)
+        val periodMs = bestP * 1000.0 / fps
+        if (periodMs < 250.0 || periodMs > 1100.0 || bestConc < 0.25) return null
+        return Grid(periodMs, bestPhi * 1000.0 / fps, 60000.0 / periodMs, bestConc)
     }
 
     /**

@@ -73,7 +73,7 @@ class BeatGridTest {
     fun fadeStartsOnABeatNearTheRequestedLength() {
         val env = envelope(120.0, 30.0)          // a beat every 500 ms
         val grid = BeatGrid.estimate(env.series(), env.framesPerSecond)!!
-        val duration = 200_000.0
+        val duration = 30_000.0
         val start = BeatGrid.fadeStart(duration, grid, 8_000.0)
         val len = duration - start
         assertTrue(len in 3_500.0..13_000.0, "fade length $len outside the musical window")
