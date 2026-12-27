@@ -101,7 +101,10 @@ jobs:
             desktop/build/compose/binaries/main/msi/*.msi \
             --clobber
 
+  # The virtual display on a runner does not always come up, and a missing screenshot must not
+  # turn a good Windows build red. The shipping job is the one above.
   screenshots:
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
