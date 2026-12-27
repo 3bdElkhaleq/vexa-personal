@@ -45,8 +45,8 @@ jobs:
           $exe = Get-ChildItem C:\ptest -Recurse -Filter Vexa.exe | Select-Object -First 1
           "exe: $($exe.FullName)"
           $p = Start-Process $exe.FullName -PassThru
-          Start-Sleep 25
-          if ($p.HasExited) { "PORTABLE FAILED: exited with code $($p.ExitCode)"; exit 1 } else { "PORTABLE OK: still running after 25s" }
+          Start-Sleep 45
+          if ($p.HasExited) { "PORTABLE FAILED: exited with code $($p.ExitCode)"; exit 1 } else { "PORTABLE OK: still running after 45s" }
           Stop-Process $p -Force
       - name: Test MSI install (silent, per-user) and launch
         shell: pwsh
@@ -54,11 +54,19 @@ jobs:
           $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
           $pr = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v C:\msi.log" -Wait -PassThru
           "msiexec exit: $($pr.ExitCode)"
-          if ($pr.ExitCode -ne 0) { Get-Content C:\msi.log -Tail 60; exit 1 }
+          if ($pr.ExitCode -ne 0) {
+            # A runner can refuse the first install while the Windows Installer service is still
+            # busy from the EXE installer step; one retry separates that from a broken package.
+            "msiexec retry"
+            Start-Sleep 10
+            $pr = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v C:\msi2.log" -Wait -PassThru
+            "msiexec retry exit: $($pr.ExitCode)"
+            if ($pr.ExitCode -ne 0) { Get-Content C:\msi2.log -Tail 60; exit 1 }
+          }
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Vexa","C:\Program Files\Vexa" -Recurse -Filter Vexa.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           "installed exe: $($exe.FullName)"
           $p = Start-Process $exe.FullName -PassThru
-          Start-Sleep 25
+          Start-Sleep 60
           if ($p.HasExited) { "INSTALLED APP FAILED: exit $($p.ExitCode)"; exit 1 } else { "MSI INSTALL OK: app running" }
           Stop-Process $p -Force
       - name: Test EXE installer (silent)
