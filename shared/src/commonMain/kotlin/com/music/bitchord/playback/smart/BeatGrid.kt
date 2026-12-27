@@ -1,4 +1,4 @@
-package bitchord.desktop
+package com.music.bitchord.playback.smart
 
 import kotlin.math.abs
 import kotlin.math.ceil

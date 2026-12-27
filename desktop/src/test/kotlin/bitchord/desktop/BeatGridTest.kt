@@ -1,5 +1,7 @@
 package bitchord.desktop
 
+import com.music.bitchord.playback.smart.BeatGrid
+import com.music.bitchord.playback.smart.OnsetEnvelope
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
