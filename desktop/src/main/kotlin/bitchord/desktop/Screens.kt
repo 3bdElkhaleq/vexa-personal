@@ -242,71 +242,94 @@ fun HomeScreen(app: App) {
     val feed by produceState<Result<HomeFeed>?>(null, attempt) { value = null; value = YtMusicRepository.home() }
     var tab by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf(SearchFilter.ALL) }
-    val history = app.store.data.history
-    val heroUrl = app.player.current?.thumbnailUrl
-        ?: history.firstOrNull()?.song?.thumb
-        ?: feed?.getOrNull()?.shelves?.firstOrNull()?.items?.firstOrNull { it.thumbnailUrl != null }?.thumbnailUrl
-    val heroImg = rememberRemoteImage(heroUrl.sized(544))
-
-    Box(Modifier.fillMaxSize()) {
-        if (heroImg != null && HERO_ENABLED) {
-            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(430.dp)) {
-                Image(
-                    heroImg, null,
-                    Modifier.align(Alignment.TopCenter).fillMaxWidth(0.7f).height(300.dp).alpha(0.5f).blur(90.dp),
-                    contentScale = ContentScale.Crop,
+    val data = app.store.data
+    val home = remember(data.history, data.favorites, data.session, app.ytLibrary) {
+        buildHome(data, app.ytLibrary?.likedSongs.orEmpty())
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        item { PageHeader(app, "Home") }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color(0x33000000))
+                        .border(BorderStroke(1.dp, C.border), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(C.accent))
+                        Label("${greeting()}, ${data.userName}", 12.sp, C.text)
+                    }
+                }
+                androidx.compose.material3.Text(
+                    "What will you\nlisten to today?", color = C.text, fontSize = 44.sp, lineHeight = 50.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF14152E)))))
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF14152E), Color.Transparent, Color.Transparent, Color(0xFF14152E)))))
+                SearchBox(app, big = true, selectedFilter = filter, onFilter = { filter = it })
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            item { PageHeader(app, "Home") }
+        item { QuickCards(app, feed?.getOrNull()?.shelves.orEmpty()) }
+
+        if (home.empty) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Box(
-                        Modifier.clip(RoundedCornerShape(50)).background(Color(0x33000000))
-                            .border(BorderStroke(1.dp, C.border), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(C.accent))
-                            Label("${greeting()}, ${app.store.data.userName}", 12.sp, C.text)
-                        }
+                HomeNote(
+                    "No listening history on this PC yet, so there is nothing to build shelves from. Play a few songs and they fill in.",
+                    if (app.signedIn) null else "Sign in",
+                    if (app.signedIn) null else ({ app.signIn() }),
+                )
+            }
+        }
+        home.cont?.let { c -> item { ContinueCard(c, app) } }
+        if (home.recent.isNotEmpty()) {
+            item { HomeShelf("Recently played", home.recent, app) { app.player.playContext(home.recent, 0, "Recently played") } }
+        }
+        if (home.most.isNotEmpty()) {
+            item { HomeShelf("Most played", home.most, app, home.counts) { app.player.playContext(home.most, 0, "Most played") } }
+        }
+        if (home.mixes.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionTitle("Your mixes")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(home.mixes) { m -> MixCard(m, app) }
                     }
-                    androidx.compose.material3.Text(
-                        "What will you\nlisten to today?", color = C.text, fontSize = 44.sp, lineHeight = 50.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    SearchBox(app, big = true, selectedFilter = filter, onFilter = { filter = it })
                 }
             }
-            item { QuickCards(app, feed?.getOrNull()?.shelves.orEmpty()) }
-            when {
-                feed == null -> item { Loading("Loading your music") }
-                feed!!.isFailure -> item { ErrorBox(feed!!.exceptionOrNull()?.message ?: "No connection") { attempt++ } }
-                else -> {
-                    val shelves = feed!!.getOrThrow().shelves.filter { it.items.isNotEmpty() }
-                    val main = shelves.take(5)
-                    if (main.isNotEmpty()) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Label("For you", 17.sp, C.text, FontWeight.SemiBold)
-                                    main.forEachIndexed { i, s -> Chip(s.title, i == tab) { tab = i } }
-                                }
-                                val row = main[tab.coerceIn(0, main.lastIndex)].items.take(12)
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    items(row) { PosterCard(it, app, Modifier.width(200.dp)) }
-                                }
+        }
+        if (home.liked.isNotEmpty()) {
+            item { HomeShelf("Liked songs", home.liked, app) { app.player.playContext(home.liked, 0, "Liked songs") } }
+        }
+        if (home.plays in 1..9) {
+            item { HomeNote("Only ${home.plays} plays recorded so far, so these shelves are short. They grow as you listen.") }
+        }
+
+        when {
+            feed == null -> item { Loading("Loading your music") }
+            feed!!.isFailure -> item { ErrorBox(feed!!.exceptionOrNull()?.message ?: "No connection") { attempt++ } }
+            else -> {
+                val shelves = feed!!.getOrThrow().shelves.filter { it.items.isNotEmpty() }
+                val main = shelves.take(5)
+                if (main.isNotEmpty()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Label("From YouTube Music", 17.sp, C.text, FontWeight.SemiBold)
+                                main.forEachIndexed { i, s -> Chip(s.title, i == tab) { tab = i } }
+                            }
+                            val row = main[tab.coerceIn(0, main.lastIndex)].items.take(12)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                items(row) { PosterCard(it, app, Modifier.width(200.dp)) }
                             }
                         }
                     }
-                    shelves.drop(5).take(1).forEach { shelf -> item { MiniGrid(app, shelf) } }
-                    items(shelves.drop(6)) { shelf -> ShelfRow(app, shelf) }
                 }
+                shelves.drop(5).take(1).forEach { shelf -> item { MiniGrid(app, shelf) } }
+                items(shelves.drop(6)) { shelf -> ShelfRow(app, shelf) }
             }
-            item { Spacer(Modifier.height(10.dp)) }
         }
+        item { Spacer(Modifier.height(10.dp)) }
     }
 }
 

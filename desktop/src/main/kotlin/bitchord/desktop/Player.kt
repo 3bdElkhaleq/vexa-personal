@@ -21,7 +21,9 @@ import org.bytedeco.javacv.FFmpegFrameFilter
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.FrameGrabber
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.max
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.ShortBuffer
@@ -30,7 +32,13 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.DataLine
 import javax.sound.sampled.SourceDataLine
 
-/** Queue plus audio engine. Streams are resolved by the shared StreamResolver and decoded with ffmpeg. */
+/**
+ * Queue plus audio engine. Streams are resolved by the shared StreamResolver and decoded with ffmpeg.
+ *
+ * Transitions are driven off the decoded timeline, never off the sound card's clock: the line only
+ * knows how much audio has been written, which lags the decoder by its own buffer and does not move
+ * at all while a track is paused, so scheduling a fade from it put the fade in the wrong place.
+ */
 class Player(private val scope: CoroutineScope, private val store: Store) {
     var queue by mutableStateOf<List<Song>>(emptyList()); private set
     var index by mutableIntStateOf(-1); private set
@@ -45,7 +53,10 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
     var shuffle by mutableStateOf(store.data.shuffle); private set
     var repeat by mutableIntStateOf(store.data.repeat); private set
     var sleepRemainingMs by mutableLongStateOf(0L); private set
+    /** What the last transition did, for the settings screen. */
+    var transitionNote by mutableStateOf(""); private set
     @Volatile private var fadeGain = 1f
+    @Volatile private var livePositionMs = 0L
     private var sleepJob: Job? = null
 
     val current: Song? get() = queue.getOrNull(index)
@@ -56,6 +67,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
     @Volatile private var vol = volume
     private var fillingFor: String? = null
     private var failures = 0
+    private var lastSessionSave = 0L
 
     // ---- queue operations -------------------------------------------------
 
@@ -192,6 +204,20 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         loading = false
     }
 
+    /** Remembers where the queue was, so Home can offer to pick it up again. */
+    fun saveSession() {
+        if (queue.isEmpty() || index !in queue.indices) return
+        val snap = SessionRec(
+            songs = queue.take(300).map { it.toRec() },
+            index = index,
+            positionMs = livePositionMs,
+            name = sourceName,
+            at = System.currentTimeMillis(),
+        )
+        store.edit { it.copy(session = snap) }
+        lastSessionSave = System.currentTimeMillis()
+    }
+
     // ---- engine ---------------------------------------------------------------
 
     private fun startAt(i: Int) {
@@ -200,6 +226,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         val song = queue[i]
         error = null
         positionMs = 0
+        livePositionMs = 0
         durationMs = parseDuration(song.durationText)
         loading = true
         playing = true
@@ -207,6 +234,7 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         seekReq = -1
         val g = ++gen
         store.recordPlay(song)
+        saveSession()
         Thread({ runTrack(g, song) }, "bitchord-audio").apply { isDaemon = true; start() }
         maybeFillAutoplay()
     }
@@ -266,13 +294,13 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
         }
     }
 
-    /** Next block of interleaved stereo samples, or null at the end of the stream. */
     private fun newFilter(speed: Float): FFmpegFrameFilter = FFmpegFrameFilter("atempo=$speed", 2).apply {
         sampleRate = 44100
         sampleFormat = avutil.AV_SAMPLE_FMT_S16
         start()
     }
 
+    /** Next block of interleaved stereo samples, or null at the end of the stream. */
     private fun grabShorts(gr: FFmpegFrameGrabber, flt: FFmpegFrameFilter? = null): ShortArray? {
         while (true) {
             val frame = gr.grabSamples() ?: return null
@@ -287,50 +315,99 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
     private fun runTrack(g: Int, song: Song) {
         var grabber: FFmpegFrameGrabber? = null
         var line: SourceDataLine? = null
+        var flt: FFmpegFrameFilter? = null
+        var nflt: FFmpegFrameFilter? = null
         val pre = AtomicReference<FFmpegFrameGrabber?>(null)
         var preIdx = -1
         var preStarted = false
-        var flt: FFmpegFrameFilter? = null
-        var nflt: FFmpegFrameFilter? = null
-        val plan = java.util.concurrent.atomic.AtomicLong(-1)
-        fun startPlan(s: Song, durMs: Long) {
-            plan.set(-1)
-            if (!store.data.autoMix || durMs < 45_000 || !AutoMix.ready()) return
-            Thread({ runCatching { AutoMix.plan(s, durMs) { r -> openGrabber(s, r) } }.getOrNull()?.let { plan.set(it) } }, "bitchord-automix").apply { isDaemon = true; start() }
+        var preAttempts = 0
+        var pend = ShortArray(0)
+        var pendPos = 0
+        var bytes = ByteArray(16384)
+        val eq = Equalizer()
+        val onset = OnsetEnvelope()
+        // The track's own timeline, in milliseconds of source audio.
+        var decMs = 0.0
+        var curDur = 0.0
+        var fadeStart = -1.0
+        var fadeLen = 0.0
+        var blending = false
+        var nextMs = 0.0
+        var finished = false
+        var carryFrom = 1f
+        var carryLeft = 0
+        var silentRun = 0
+        var lastPos = -1000.0
+        var spd = 1f
+
+        fun blockMs(frames: Int) = frames * 1000.0 * spd / 44100.0
+
+        fun handOver(p: Double) {
+            val nextG = pre.getAndSet(null) ?: return
+            runCatching { grabber?.stop(); grabber?.release() }
+            grabber = nextG
+            index = preIdx.coerceAtLeast(0)
+            val s = queue.getOrNull(index)
+            if (s != null) {
+                store.recordPlay(s)
+                durationMs = if (nextG.lengthInTime > 0) nextG.lengthInTime / 1000 else parseDuration(s.durationText)
+            }
+            curDur = durationMs.toDouble()
+            // A click guard when the old track's audio ran out before the curve did.
+            if (p < 0.98) { carryFrom = sin(p * Math.PI / 2).toFloat(); carryLeft = 6615 }
+            decMs = nextMs
+            positionMs = decMs.toLong()
+            livePositionMs = positionMs
+            blending = false
+            fadeStart = -1.0
+            fadeLen = 0.0
+            nextMs = 0.0
+            preStarted = false
+            preIdx = -1
+            preAttempts = 0
+            pend = ShortArray(0)
+            pendPos = 0
+            onset.reset()
+            runCatching { flt?.close() }
+            flt = nflt
+            nflt = null
+            maybeFillAutoplay()
+            saveSession()
         }
+
         try {
             grabber = openGrabber(song)
             if (g != gen) return
             if (grabber.lengthInTime > 0) durationMs = grabber.lengthInTime / 1000
-            startPlan(song, durationMs)
+            curDur = durationMs.toDouble()
+            spd = store.data.speed
             var ln = openLine()
             line = ln
             ln.start()
             loading = false
             failures = 0
-            var base = 0L
-            var lastPos = -1000L
-            var bytes = ByteArray(16384)
-            val eq = Equalizer()
-            var silentRun = 0
-            // Samples already pulled from the next track for the fade, kept for when it takes over.
-            var pend = ShortArray(0)
-            var pendPos = 0
-            var pulledNext = 0L
-            var finished = false
-            var spd = 1f
-            fun posMs() = base + (ln.microsecondPosition / 1000 * spd).toLong()
+
             while (g == gen) {
                 if (seekReq >= 0) {
                     val t = seekReq
                     seekReq = -1
                     ln.stop(); ln.flush(); ln.close()
                     runCatching { grabber!!.setAudioTimestamp(t * 1000) }
-                    base = t
+                    decMs = t.toDouble()
+                    positionMs = t
+                    livePositionMs = t
+                    blending = false
+                    fadeStart = -1.0
+                    fadeLen = 0.0
+                    nextMs = 0.0
+                    pend = ShortArray(0); pendPos = 0
+                    onset.reset()
                     ln = openLine()
                     line = ln
                     runCatching { flt?.close() }
                     flt = if (spd != 1f) newFilter(spd) else null
+                    runCatching { nflt?.close() }
+                    nflt = null
                     if (!paused) ln.start()
                 }
                 if (paused) {
@@ -340,98 +417,143 @@ class Player(private val scope: CoroutineScope, private val store: Store) {
                 } else if (!ln.isRunning) {
                     ln.start()
                 }
+
                 val d = store.data
                 if (d.speed != spd) {
-                    val at = posMs()
                     spd = d.speed
                     runCatching { flt?.close() }
                     flt = if (spd != 1f) newFilter(spd) else null
-                    base = at - (ln.microsecondPosition / 1000 * spd).toLong()
                 }
-                var buf: ShortArray?
-                if (pendPos < pend.size) {
-                    buf = pend.copyOfRange(pendPos, pend.size); pend = ShortArray(0); pendPos = 0
-                } else buf = grabShorts(grabber!!, flt)
-                val posNow = posMs()
-                val remaining = if (durationMs > 0) durationMs - posNow else Long.MAX_VALUE
-                val planned = plan.get()
-                val cfMs = if (d.autoMix) {
-                    if (planned > 0 && durationMs > planned) durationMs - planned else max(d.crossfadeSec, 6) * 1000L
-                } else d.crossfadeSec * 1000L
 
-                // Warm up the next track a little before the fade, off the audio thread.
-                if (cfMs > 0 && !preStarted && repeat != 2 && remaining <= cfMs + 15_000) {
-                    preStarted = true
-                    val ni = nextIndexOrNull()
-                    if (ni != null) {
-                        preIdx = ni
-                        val ns = queue[ni]
-                        Thread({ runCatching { pre.set(openGrabber(ns)) } }, "bitchord-prefetch").apply { isDaemon = true; start() }
+                // Plan the transition while there is still time to fetch the next stream.
+                if (fadeStart < 0 && curDur > 25_000 && decMs >= curDur - 45_000) {
+                    val target = when {
+                        d.autoMix -> 8_000.0
+                        d.crossfadeSec > 0 -> d.crossfadeSec * 1000.0
+                        else -> 0.0
+                    }
+                    if (target > 0) {
+                        val grid = BeatGrid.estimate(onset.series(), onset.framesPerSecond)
+                        fadeStart = BeatGrid.fadeStart(curDur, grid, target)
+                        fadeLen = (curDur - fadeStart).coerceAtLeast(600.0)
+                        transitionNote = if (grid != null) {
+                            "Fade ${(fadeLen / 1000).toInt()} s from a beat (${grid.bpm.toInt()} BPM)"
+                        } else {
+                            "Fade ${(fadeLen / 1000).toInt()} s (no clear beat found)"
+                        }
+                    } else {
+                        fadeStart = -2.0 // transitions are off for this track
                     }
                 }
-                val nextG = pre.get()
-                val fading = cfMs > 0 && nextG != null && buf != null && remaining <= cfMs
-                if (buf == null || (fading && remaining <= 0)) {
-                    if (nextG != null && preIdx >= 0 && cfMs > 0) {
-                        // Hand the line over to the next track without a gap.
-                        runCatching { grabber!!.stop(); grabber.release() }
-                        grabber = nextG
-                        pre.set(null)
-                        index = preIdx
-                        val s = queue[index]
-                        store.recordPlay(s)
-                        durationMs = if (nextG.lengthInTime > 0) nextG.lengthInTime / 1000 else parseDuration(s.durationText)
-                        val consumedMs = (pulledNext / 2 * 1000 / 44100 * spd).toLong()
-                        base = consumedMs - (ln.microsecondPosition / 1000 * spd).toLong()
-                        runCatching { flt?.close() }
-                        flt = nflt; nflt = null
-                        positionMs = consumedMs
-                        pulledNext = 0; preStarted = false; preIdx = -1; fillingFor = null
-                        startPlan(s, durationMs)
-                        maybeFillAutoplay()
-                        if (buf == null) continue
-                    } else if (buf == null) { finished = true; break }
+
+                if (fadeStart > 0 && !preStarted && decMs >= fadeStart - 20_000) {
+                    val ni = nextIndexOrNull()
+                    if (ni == null) {
+                        preStarted = true
+                    } else if (preAttempts < 2) {
+                        preAttempts++
+                        preStarted = true
+                        preIdx = ni
+                        val ns = queue[ni]
+                        Thread({
+                            runCatching { pre.set(openGrabber(ns)) }
+                                .onFailure { preStarted = false }
+                        }, "bitchord-prefetch").apply { isDaemon = true; start() }
+                    } else preStarted = true
                 }
-                val block = buf ?: continue
-                var n = block.size
-                if (fading && nextG != null) {
-                    // Equal-power fade: pull the same number of samples from the next track.
+
+                val nextG = pre.get()
+                if (!blending && fadeStart > 0 && decMs >= fadeStart && nextG != null) blending = true
+
+                var block: ShortArray?
+                if (pendPos < pend.size) {
+                    block = pend.copyOfRange(pendPos, pend.size)
+                    pend = ShortArray(0); pendPos = 0
+                } else {
+                    block = grabShorts(grabber!!, flt)
+                }
+
+                if (block == null) {
+                    if (nextG != null && preIdx >= 0 && fadeStart > 0) {
+                        val p = if (fadeLen > 0) ((decMs - fadeStart) / fadeLen).coerceIn(0.0, 1.0) else 1.0
+                        handOver(p)
+                        continue
+                    }
+                    finished = true
+                    break
+                }
+
+                val frames = block.size / 2
+                val ms = blockMs(frames)
+                val p = if (fadeLen > 0) ((decMs - fadeStart) / fadeLen).coerceIn(0.0, 1.0) else 0.0
+                val inWindow = fadeStart > 0 && decMs >= fadeStart
+
+                onset.push(block, block.size)
+
+                if (blending && nextG != null) {
+                    // Equal-power blend: the outgoing track falls to silence exactly as the incoming
+                    // one reaches full level, and the incoming one carries the line from there.
                     if (nflt == null && spd != 1f) nflt = newFilter(spd)
-                    var nextBuf = ShortArray(n)
+                    val nb = ShortArray(block.size)
                     var filled = 0
-                    while (filled < n) {
+                    while (filled < block.size) {
                         val more = grabShorts(nextG, nflt) ?: break
-                        val take = minOf(more.size, n - filled)
-                        System.arraycopy(more, 0, nextBuf, filled, take)
+                        val take = minOf(more.size, block.size - filled)
+                        System.arraycopy(more, 0, nb, filled, take)
                         filled += take
                         if (take < more.size) { pend = more; pendPos = take; break }
                     }
-                    pulledNext += filled
-                    val blockMs = n / 2 * 1000.0 / 44100 * spd
-                    val p0 = 1.0 - remaining.toDouble() / cfMs
-                    val p1 = (1.0 - (remaining - blockMs) / cfMs)
-                    for (k in 0 until n) {
-                        val pr = (p0 + (p1 - p0) * k / n).coerceIn(0.0, 1.0)
-                        val ga = kotlin.math.cos(pr * Math.PI / 2)
-                        val gb = kotlin.math.sin(pr * Math.PI / 2)
-                        block[k] = (block[k] * ga + nextBuf[k] * gb).toInt().coerceIn(-32768, 32767).toShort()
+                    val (go, gn) = BeatGrid.gains(p)
+                    for (k in 0 until block.size) {
+                        val v = if (k < filled) block[k] * go + nb[k] * gn else block[k] * go
+                        block[k] = v.toInt().coerceIn(-32768, 32767).toShort()
                     }
-                } else if (d.skipSilence && !fading) {
-                    // Drop stretches of near-silence longer than about a third of a second.
-                    if (peak(block, n) < 300) {
-                        silentRun += n
-                        if (silentRun > 44100 * 2 / 3) { base += (n / 2 * 1000L / 44100 * spd).toLong(); continue }
+                    nextMs += blockMs(filled / 2)
+                } else if (inWindow) {
+                    // No next stream yet (end of the queue, or it is still resolving): fade this one
+                    // out to silence so the song never stops on a cut.
+                    val go = cos(p * Math.PI / 2)
+                    for (k in 0 until block.size) {
+                        block[k] = (block[k] * go).toInt().coerceIn(-32768, 32767).toShort()
+                    }
+                } else if (d.skipSilence) {
+                    if (peak(block, block.size) < 300) {
+                        silentRun += frames
+                        if (silentRun > 44100 * 2 / 3) { decMs += ms; continue }
                     } else silentRun = 0
                 }
+
                 eq.configure(d.eqEnabled, d.eqBands)
-                eq.process(block, n)
-                if (bytes.size < n * 2) bytes = ByteArray(n * 2)
+                eq.process(block, block.size)
+
+                if (bytes.size < block.size * 2) bytes = ByteArray(block.size * 2)
                 val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-                val v = vol * fadeGain
-                for (k in 0 until n) bb.putShort((block[k] * v).toInt().toShort())
-                ln.write(bytes, 0, n * 2)
-                val pos = posMs()
-                if (kotlin.math.abs(pos - lastPos) >= 250) { positionMs = pos; lastPos = pos }
+                val v0 = vol * fadeGain
+                for (k in 0 until block.size) {
+                    var v = block[k] * v0
+                    if (carryLeft > 0) {
+                        val t = 1f - carryLeft / 6615f
+                        v *= carryFrom + (1f - carryFrom) * t
+                        carryLeft--
+                    }
+                    bb.putShort(v.toInt().coerceIn(-32768, 32767).toShort())
+                }
+                ln.write(bytes, 0, block.size * 2)
+
+                decMs += ms
+                if (abs(decMs - lastPos) >= 250) {
+                    lastPos = decMs
+                    positionMs = decMs.toLong()
+                    livePositionMs = positionMs
+                    if (System.currentTimeMillis() - lastSessionSave > 15_000) saveSession()
+                }
+
+                // The curve is done: hand the line to the next track on the same line object, so
+                // nothing is re-opened and nothing gaps.
+                val pAfter = if (fadeLen > 0) ((decMs - fadeStart) / fadeLen).coerceIn(0.0, 1.0) else 0.0
+                if (blending && nextG != null && pAfter >= 1.0) {
+                    handOver(1.0)
+                }
             }
             if (finished && g == gen) {
                 ln.drain()

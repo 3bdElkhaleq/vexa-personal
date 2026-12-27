@@ -83,9 +83,7 @@ class App(val scope: CoroutineScope) {
 
     init {
         Theme.mode = store.data.themeMode
-        AutoMix.dir = store.dir
         scanLocal()
-        if (store.data.autoMix) AutoMix.prepare()
         Glass.opacity = store.data.glassOpacity; Glass.border = store.data.glassBorder
         val c = runCatching { sessionFile.readText().trim() }.getOrNull()
         if (!c.isNullOrEmpty() && hasApiSid(c)) { Innertube.cookie = c; signedIn = true; refreshAccount() }

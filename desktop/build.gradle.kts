@@ -20,14 +20,6 @@ val nativeClassifier = when {
 }
 val javacvVersion = "1.5.12"
 
-val slimOnnx = tasks.register<Jar>("slimOnnx") {
-    archiveFileName.set("onnxruntime-win-slim.jar")
-    val src = configurations.detachedConfiguration(dependencies.create("com.microsoft.onnxruntime:onnxruntime:1.20.0"))
-    from({ src.files.map { zipTree(it) } }) {
-        exclude("ai/onnxruntime/native/linux-*/**", "ai/onnxruntime/native/osx-*/**", "**/*.pdb", "**/*.dSYM/**")
-    }
-}
-
 dependencies {
     // All the YouTube Music, lyrics, queue and stream logic: the same module the phone app runs.
     implementation(project(":shared"))
@@ -47,11 +39,9 @@ dependencies {
     implementation("com.google.protobuf:protobuf-javalite:4.35.0")
     implementation("org.jsoup:jsoup:1.22.2")
     implementation("com.google.code.findbugs:jsr305:3.0.2")
-    // Only the phone-side beat/vocal trackers use ONNX; desktop does not run them, so it is compile-only (saves ~90 MB).
+    // Only the phone-side beat/vocal trackers use ONNX; the desktop app never loads it, so it stays
+    // compile-only. Auto Mix reads the tempo from the decoded audio instead (see BeatGrid.kt).
     compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
-    // Runtime copy for Auto Mix, repacked to keep only the Windows x64 DLLs: the stock jar carries
-    // Linux/macOS libraries and a 300 MB debug-symbol file the app never loads.
-    implementation(files(slimOnnx.flatMap { it.archiveFile }))
 
     // Audio decoding: ffmpeg decodes whatever format YouTube serves (Opus, AAC, FLAC).
     // Embedded Chromium for the Google sign-in window.
@@ -62,7 +52,13 @@ dependencies {
     implementation("org.bytedeco:ffmpeg:7.1.1-$javacvVersion")
     runtimeOnly("org.bytedeco:javacpp:$javacvVersion:$nativeClassifier")
     runtimeOnly("org.bytedeco:ffmpeg:7.1.1-$javacvVersion:$nativeClassifier")
+
+    testImplementation(kotlin("test"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
+
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 compose.desktop {
     application {
@@ -77,7 +73,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Vexa"
-            packageVersion = "1.0.0"
+            packageVersion = "1.1.0"
             description = "Vexa for Windows"
             vendor = "Vexa"
             modules("java.base","java.desktop","java.logging","java.net.http","java.sql","java.naming","java.management","java.scripting","java.prefs","java.xml","jdk.unsupported","jdk.crypto.ec","jdk.crypto.cryptoki")

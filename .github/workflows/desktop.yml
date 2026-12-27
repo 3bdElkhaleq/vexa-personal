@@ -21,14 +21,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Build Auto Mix native library (Windows DLL)
-        shell: pwsh
-        run: |
-          cmake -S desktop/native -B build-native -A x64
-          cmake --build build-native --config Release
-          New-Item -ItemType Directory -Force desktop/src/main/resources/native | Out-Null
-          Copy-Item build-native/Release/bitchord_analysis.dll desktop/src/main/resources/native/bitchord_analysis.dll
-          Get-Item desktop/src/main/resources/native/bitchord_analysis.dll | Select-Object Name, Length
+      - name: Transition tests (beat grid and fade timing)
+        shell: bash
+        run: ./gradlew :desktop:test --no-daemon --stacktrace
       - name: Build the app image
         shell: bash
         run: ./gradlew :desktop:createDistributable --no-daemon --stacktrace

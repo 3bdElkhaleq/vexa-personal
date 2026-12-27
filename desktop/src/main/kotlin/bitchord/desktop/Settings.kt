@@ -91,11 +91,10 @@ fun SettingsScreen(app: App) {
                         listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { sp -> Chip("${sp}x", d.speed == sp) { app.store.edit { it.copy(speed = sp) } } }
                     }
                 }
-                ToggleRow("Auto Mix", "Starts the crossfade on a bar of the song that is ending, found by the beat model. Downloads a 23 MB model once.", d.autoMix) { v ->
+                ToggleRow("Auto Mix", "Blends into the next song on a beat, found in the song itself. Works offline.", d.autoMix) { v ->
                     app.store.edit { it.copy(autoMix = v) }
-                    if (v) AutoMix.prepare()
                 }
-                if (AutoMix.status.isNotEmpty()) Label(AutoMix.status, 12.sp, C.accent, maxLines = 3)
+                if (p.transitionNote.isNotEmpty()) Label(p.transitionNote, 12.sp, C.accent, maxLines = 2)
                 ToggleRow("Skip silence", "Cuts silent gaps longer than a third of a second.", d.skipSilence) { v -> app.store.edit { it.copy(skipSilence = v) } }
             }
         }

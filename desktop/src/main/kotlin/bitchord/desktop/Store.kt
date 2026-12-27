@@ -23,6 +23,16 @@ data class SongRec(
 @Serializable
 data class PlayRec(val song: SongRec, val ts: Long)
 
+/** The queue as it stood, so Home can offer to carry on where the last session stopped. */
+@Serializable
+data class SessionRec(
+    val songs: List<SongRec> = emptyList(),
+    val index: Int = 0,
+    val positionMs: Long = 0,
+    val name: String? = null,
+    val at: Long = 0,
+)
+
 @Serializable
 data class StoreData(
     val favorites: List<SongRec> = emptyList(),
@@ -44,6 +54,7 @@ data class StoreData(
     val glassOpacity: Int = 45,
     val glassBorder: Boolean = true,
     val localSources: List<String> = emptyList(),
+    val session: SessionRec? = null,
 )
 
 fun Song.toRec() = SongRec(videoId, title, artist, thumbnailUrl, durationText, artistId, albumId, albumName)
