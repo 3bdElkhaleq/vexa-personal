@@ -175,12 +175,21 @@ val PanelShape = RoundedCornerShape(18.dp)
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val k = Glass.opacity / 45f * (if (Theme.light) 2.6f else 1f)
+    val k = Glass.opacity / 45f
     fun a(v: Float) = (v * k).coerceIn(0f, 1f)
+    // A white wash reads as glass over the dark page, but the page is not dark everywhere: the
+    // coloured blobs behind the right rail are bright, and a translucent white panel over them
+    // turned into a pale surface with pale text on it. Dark mode therefore frosts with the panel
+    // colour itself, so a panel is a panel wherever it sits; light mode keeps the white wash.
+    val wash = if (Theme.light) {
+        listOf(Color(1f, 1f, 1f, a(0.52f)), Color(1f, 1f, 1f, a(0.18f)))
+    } else {
+        listOf(Color(0.110f, 0.118f, 0.227f, a(0.82f)), Color(0.078f, 0.086f, 0.180f, a(0.72f)))
+    }
     var m = modifier
         .clip(PanelShape)
-        .background(Brush.verticalGradient(listOf(Color(1f, 1f, 1f, a(0.20f)), Color(1f, 1f, 1f, a(0.07f)))))
-    if (Glass.border) m = m.border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), C.ov(0x14)))), PanelShape)
+        .background(Brush.verticalGradient(wash))
+    if (Glass.border) m = m.border(BorderStroke(1.dp, Brush.verticalGradient(listOf(if (Theme.light) Color(0x88FFFFFF) else Color(0x33FFFFFF), C.ov(0x14)))), PanelShape)
     Box(m) { content() }
 }
 
