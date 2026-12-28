@@ -27,12 +27,15 @@
 
 | File | Size | Platform | What it is |
 | --- | --- | --- | --- |
-| [Vexa-portable.zip](https://github.com/3bdElkhaleq/vexa-personal/releases/download/windows-v1.0.0/Vexa-portable.zip) | 113.4 MiB | Windows | Portable: unzip, run `Vexa.exe`, nothing to install |
-| [Vexa-1.0.0.msi](https://github.com/3bdElkhaleq/vexa-personal/releases/download/windows-v1.0.0/Vexa-1.0.0.msi) | 113.7 MiB | Windows | Per-user installer, installs to `%LOCALAPPDATA%\Vexa` |
-| [Vexa-1.0.0.exe](https://github.com/3bdElkhaleq/vexa-personal/releases/download/windows-v1.0.0/Vexa-1.0.0.exe) | 114.3 MiB | Windows | Standard installer |
-| [Vexa-0.2.1-android-arm64.apk](https://github.com/3bdElkhaleq/vexa-personal/releases/download/android-v0.2.1/Vexa-0.2.1-android-arm64.apk) | 93.7 MiB | Android | APK for arm64 phones |
+| [Vexa-portable.zip](https://github.com/3bdElkhaleq/vexa-personal/releases/download/v2.1.0-windows/Vexa-portable.zip) | 109.1 MiB | Windows | Portable: unzip, run `Vexa.exe`, nothing to install |
+| [Vexa-2.1.0.msi](https://github.com/3bdElkhaleq/vexa-personal/releases/download/v2.1.0-windows/Vexa-2.1.0.msi) | 109.4 MiB | Windows | Per-user installer, installs to `%LOCALAPPDATA%\Vexa` |
+| [Vexa-2.1.0.exe](https://github.com/3bdElkhaleq/vexa-personal/releases/download/v2.1.0-windows/Vexa-2.1.0.exe) | 110.0 MiB | Windows | Standard installer |
+| [app-vexa-arm64-v8a-release.apk](https://github.com/3bdElkhaleq/vexa-personal/releases/download/v2.1.0-android/app-vexa-arm64-v8a-release.apk) | 43.6 MiB | Android | APK for arm64 phones, the one to take |
+| [app-vexa-universal-release.apk](https://github.com/3bdElkhaleq/vexa-personal/releases/download/v2.1.0-android/app-vexa-universal-release.apk) | 82.3 MiB | Android | Installs on any phone |
 
-Release pages: [Vexa for Windows 1.0.0](https://github.com/3bdElkhaleq/vexa-personal/releases/tag/windows-v1.0.0) and [Vexa Android 0.2.1](https://github.com/3bdElkhaleq/vexa-personal/releases/tag/android-v0.2.1).
+Release pages: [Vexa for Windows 2.1.0](https://github.com/3bdElkhaleq/vexa-personal/releases/tag/v2.1.0-windows) and [Vexa Android 2.1.0](https://github.com/3bdElkhaleq/vexa-personal/releases/tag/v2.1.0-android).
+
+Both apps check these releases on launch and tell you when a newer version exists; nothing downloads or installs by itself.
 
 ## Screenshots
 
