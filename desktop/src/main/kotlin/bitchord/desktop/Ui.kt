@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -209,6 +210,33 @@ fun Label(
     maxLines: Int = 1,
 ) {
     Text(text, modifier, color = color, fontSize = size, fontWeight = weight, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+}
+
+/**
+ * "A newer Vexa is out": the version, one line of what changed, and a button
+ * that opens the release page. It never downloads or installs anything by
+ * itself - the user taps, reads, and decides.
+ */
+@Composable
+fun UpdateBanner(info: UpdateInfo, onDismiss: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 260.dp, vertical = 14.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(C.ov(0xF2))
+            .border(BorderStroke(1.dp, C.border), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Label("Vexa ${info.version} is out", 14.sp, C.text, FontWeight.SemiBold)
+            Label(info.headline.ifBlank { "A newer version is available" }, 12.sp, C.muted)
+        }
+        PrimaryButton("Download", Ic.Arrow, onClick = { Updates.open(info.url) })
+        Chip("Later", false) { onDismiss() }
+    }
 }
 
 @Composable

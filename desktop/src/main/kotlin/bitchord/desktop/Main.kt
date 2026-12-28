@@ -13,9 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +41,7 @@ import com.music.bitchord.data.innertube.Innertube
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.awt.Robot
 import java.io.File
 import javax.imageio.ImageIO
@@ -123,6 +128,15 @@ private fun Root(app: App) {
     LaunchedEffect(Unit) {
         snapshotFlow { app.player.current?.videoId }.collect { app.loadLyrics(app.player.current) }
     }
+    // Once per launch: is there a newer Vexa? Off the UI thread, and a failure
+    // to reach GitHub is simply no banner.
+    var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    val scope = rememberCoroutineScope()
+    // The same check, on demand: Settings' version line is the manual tap.
+    val checkUpdate: () -> Unit = {
+        scope.launch { update = withContext(Dispatchers.IO) { Updates.check() } }
+    }
+    LaunchedEffect(Unit) { checkUpdate() }
     Box(Modifier.fillMaxSize().background(C.bg)) {
         LaunchedEffect(Unit) { while (true) { Theme.systemLight = withContext(Dispatchers.IO) { Theme.readSystem() }; delay(20_000) } }
         // Colored light blobs behind the frosted panels give the glass something to refract.
@@ -141,11 +155,16 @@ private fun Root(app: App) {
                         is Route.Library -> LibraryScreen(app)
                         is Route.Lyrics -> LyricsScreen(app)
                         is Route.Queue -> QueueScreen(app)
-                        is Route.Settings -> SettingsScreen(app)
+                        is Route.Settings -> SettingsScreen(app, checkUpdate)
                     }
                 }
             }
             RightColumn(app, Modifier.width(318.dp).fillMaxHeight())
+        }
+        update?.let { info ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                UpdateBanner(info) { update = null }
+            }
         }
     }
 }
