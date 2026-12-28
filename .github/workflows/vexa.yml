@@ -15,10 +15,20 @@ jobs:
       - name: Install NDK and CMake
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" "ndk;27.0.12077973" || true
       - run: chmod +x gradlew
-      - name: Pin Vexa debug signing key
+      - name: Write the release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.VEXA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.VEXA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.VEXA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.VEXA_KEY_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.android"
-          cp app/vexa-debug.keystore "$HOME/.android/debug.keystore"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/vexa-release.jks"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/vexa-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
       - run: ./gradlew assembleVexaDebug -Pbitchord.bundleWear=false --no-daemon
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
