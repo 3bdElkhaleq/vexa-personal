@@ -152,6 +152,10 @@
     <string name="library">Library</string>
     <string name="library_sign_in_description">Sign in to your Google account to see your liked songs, playlists, and YouTube Music history.</string>
     <string name="new_playlist">New playlist</string>
+    <string name="library_item_count">%1$d items</string>
+    <string name="library_search_hint">Search this list</string>
+    <string name="library_view_grid">View as grid</string>
+    <string name="library_view_list">View as list</string>
     <string name="on_device">On Device</string>
     <string name="personalized_recommendations">Get personalized recommendations for you</string>
     <string name="pinned">Pinned</string>
