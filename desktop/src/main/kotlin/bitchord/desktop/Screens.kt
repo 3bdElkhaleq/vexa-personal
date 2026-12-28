@@ -550,11 +550,26 @@ fun DetailScreen(app: App, route: Route.Detail) {
 @Composable
 fun LibraryScreen(app: App) {
     var tab by remember { mutableStateOf(0) }
+    // Search and sort belong to this visit, like the tab above them: they are
+    // how this list is being read right now, not a setting for the account.
+    var query by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf(0) }
     val favs = app.store.data.favorites.map { it.toSong() }
     val recent = app.store.data.history.map { it.song.toSong() }.distinctBy { it.videoId }
     val liked = app.ytLibrary?.likedSongs.orEmpty()
     val local = app.localSongs
-    val list = when (tab) { 0 -> favs; 1 -> recent; 3 -> local; else -> liked }
+    val base = when (tab) { 0 -> favs; 1 -> recent; 3 -> local; else -> liked }
+    val list = remember(base, query, sort) {
+        val needle = query.trim()
+        val found = if (needle.isEmpty()) base else base.filter {
+            it.title.contains(needle, ignoreCase = true) || it.artist.contains(needle, ignoreCase = true)
+        }
+        when (sort) {
+            1 -> found.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            2 -> found.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.title })
+            else -> found
+        }
+    }
     val label = when (tab) { 0 -> "Favorites"; 1 -> "Recently played"; 3 -> "On this PC"; else -> "Liked on YouTube Music" }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PageHeader(app, "Library") }
@@ -567,6 +582,14 @@ fun LibraryScreen(app: App) {
                 if (app.signedIn) Chip("YouTube Music likes (${liked.size})", tab == 2) { tab = 2 }
                 Spacer(Modifier.weight(1f))
                 PrimaryButton("Play all", Ic.Play, onClick = { if (list.isNotEmpty()) app.player.playContext(list, 0, label) })
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LibraryFilterField(query, Modifier.weight(1f)) { query = it }
+                Chip("A-Z", sort == 1) { sort = if (sort == 1) 0 else 1 }
+                Chip("Z-A", sort == 2) { sort = if (sort == 2) 0 else 2 }
+                Label(if (list.size == 1) "1 song" else "${list.size} songs", 12.sp, C.muted)
             }
         }
         if (tab == 3) {
@@ -585,6 +608,38 @@ fun LibraryScreen(app: App) {
         }
         if (list.isEmpty()) item { Loading(if (tab == 3) (if (app.store.data.localSources.isEmpty()) "Add a folder or files with the button above" else if (app.localScanning) "Scanning your music" else "No audio files found") else if (tab == 0) "Tap the heart on a song to save it here" else "Songs you play show up here") }
         itemsIndexed(list) { i, s -> SongRow(s, app, i + 1) { app.player.playContext(list, i, label) } }
+    }
+}
+
+/**
+ * The filter box over the library's list. Live rather than submit-on-enter: the
+ * list it narrows is already in memory, so there is nothing for a submit to
+ * wait for. Drawn like the search page's own box, at the size of a row.
+ */
+@Composable
+private fun LibraryFilterField(query: String, modifier: Modifier = Modifier, onQueryChange: (String) -> Unit) {
+    Row(
+        modifier = modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(C.ov(0x1E))
+            .border(BorderStroke(1.dp, C.border), RoundedCornerShape(11.dp))
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Ic.Search, C.muted, 15.dp)
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) Label("Search this list", 13.sp, C.faint)
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = TextStyle(color = C.text, fontSize = 13.sp),
+                cursorBrush = SolidColor(C.accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -623,7 +678,6 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 // --------------------------------------------------------------------- Lyrics
-
 @Composable
 fun LyricsScreen(app: App) {
     val song = app.player.current

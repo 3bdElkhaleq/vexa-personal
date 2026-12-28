@@ -1,0 +1,37 @@
+name: Shots
+
+# Real screenshots of the built Windows app, taken by the app itself: with
+# BITCHORD_SCREENSHOT_DIR set, Main.kt walks its own screens and captures the
+# window with java.awt.Robot (see the block at the bottom of Main.kt). Nothing
+# here is a mock-up.
+on:
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Build the app image
+        shell: bash
+        run: ./gradlew :desktop:createDistributable --no-daemon --stacktrace
+      - name: Take the screenshots
+        shell: pwsh
+        run: |
+          $env:BITCHORD_SCREENSHOT_DIR = "C:\shots"
+          New-Item -ItemType Directory -Force C:\shots | Out-Null
+          $exe = Get-ChildItem desktop/build/compose/binaries/main/app -Recurse -Filter Vexa.exe | Select-Object -First 1
+          "exe: $($exe.FullName)"
+          $p = Start-Process $exe.FullName -PassThru
+          if (-not $p.WaitForExit(300000)) { "TIMEOUT: app still running, stopping it"; Stop-Process $p -Force }
+          Get-ChildItem C:\shots -Recurse | Select-Object FullName, Length
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vexa-desktop-shots
+          path: C:\shots\**\*.png

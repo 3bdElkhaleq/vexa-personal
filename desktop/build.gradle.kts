@@ -73,7 +73,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Vexa"
-            packageVersion = "2.0.0"
+            packageVersion = "2.1.0"
             description = "Vexa for Windows"
             vendor = "Vexa"
             modules("java.base","java.desktop","java.logging","java.net.http","java.sql","java.naming","java.management","java.scripting","java.prefs","java.xml","jdk.unsupported","jdk.crypto.ec","jdk.crypto.cryptoki")

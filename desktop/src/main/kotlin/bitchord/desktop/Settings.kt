@@ -157,7 +157,7 @@ fun SettingsScreen(app: App) {
         }
         item {
             Group("About") {
-                Label("Vexa 2.0.0", 14.sp, C.text, FontWeight.Medium)
+                Label("Vexa 2.1.0", 14.sp, C.text, FontWeight.Medium)
                 Label("Windows build. The same version number as the Android app.", 11.sp, C.muted, maxLines = 2)
             }
         }
