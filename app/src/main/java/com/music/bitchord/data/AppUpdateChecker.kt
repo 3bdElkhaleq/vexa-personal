@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -53,8 +54,17 @@ object AppUpdateChecker {
 
     private const val CACHE_SUBDIR = "updates"
 
-    private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/kushagrasinghx/BitChord/releases/latest"
+    /**
+     * Vexa publishes two releases for one version, one per platform, so the
+     * "latest" endpoint is no use: whichever was published last wins, and half
+     * the time that is the Windows one. This reads the list and takes the
+     * newest release tagged for this app instead.
+     */
+    private const val RELEASES_URL =
+        "https://api.github.com/repos/3bdElkhaleq/vexa-personal/releases?per_page=20"
+
+    /** The suffix that marks the phone's release of a version. */
+    private const val ANDROID_TAG_SUFFIX = "-android"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -78,16 +88,21 @@ object AppUpdateChecker {
 
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
-            val request = Request.Builder().url(LATEST_RELEASE_URL).build()
+            val request = Request.Builder().url(RELEASES_URL).build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null else response.body?.string()
             } ?: return@runCatching
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
+            val release = (json.parseToJsonElement(body) as? JsonArray)
+                ?.mapNotNull { it as? JsonObject }
+                ?.firstOrNull { candidate ->
+                    candidate["tag_name"]?.jsonPrimitive?.contentOrNull
+                        ?.endsWith(ANDROID_TAG_SUFFIX, ignoreCase = true) == true
+                } ?: return@runCatching
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
             val notes = release["body"]?.jsonPrimitive?.contentOrNull
-            val latest = tag.removePrefix("v")
+            val latest = tag.removePrefix("v").removeSuffix(ANDROID_TAG_SUFFIX)
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
                 _available.value = UpdateInfo(
                     version = latest,
