@@ -61,6 +61,16 @@ import com.music.bitchord.ui.components.PullToRefresh
 import com.music.bitchord.ui.components.SHELF_CARD_WIDTH
 import com.music.bitchord.ui.components.libraryGrid
 import com.music.bitchord.ui.components.librarySkeleton
+import com.music.bitchord.ui.components.SearchField
+import com.music.bitchord.ui.components.contextClick
+import com.music.bitchord.ui.components.longPressMenuClickable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 
 /**
  * The signed-in library: the saved collections, as shelves of cards.
@@ -439,38 +449,182 @@ fun LibraryGridPage(
     // more deliberate signal than a pin and is left to reorder the whole grid,
     // pinned cards included.
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(grid.columns),
-            state = gridState,
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+    // A search and a list-or-grid belong to this visit, not to the account: they
+    // are how this shelf is being read right now, so they start clean the next
+    // time the page is opened. Saved across a rotation so a turn of the phone
+    // does not throw away what was typed.
+    var query by rememberSaveable(shelf.title) { mutableStateOf("") }
+    var asList by rememberSaveable(shelf.title) { mutableStateOf(true) }
+    val listState = rememberLazyListState()
+    val shown = sortedShelf.items.filterByTitle(query)
+    Column(modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER)
+                .padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (onNewPlaylist != null) {
-                item(key = "leading") {
-                    NewShelfCard(
-                        icon = BitChordIcons.Plus,
-                        label = stringResource(Res.string.new_playlist),
-                        subtitle = stringResource(Res.string.saved_to_youtube_music),
-                        onClick = onNewPlaylist,
-                        modifier = Modifier.fillMaxWidth(),
+            SearchField(
+                query = query,
+                onQueryChange = { query = it },
+                onSubmit = {},
+                placeholder = stringResource(Res.string.library_search_hint),
+                modifier = Modifier.weight(1f),
+            )
+            // The count is the answer to "did the search find it", so it sits
+            // beside the field rather than under the title.
+            Text(
+                text = stringResource(Res.string.library_item_count, shown.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Icon(
+                imageVector = if (asList) BitChordIcons.GridView else BitChordIcons.ListView,
+                contentDescription = stringResource(
+                    if (asList) Res.string.library_view_grid else Res.string.library_view_list,
+                ),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .clickable { asList = !asList }
+                    .padding(8.dp),
+            )
+        }
+        if (asList) {
+            LazyColumn(
+                state = listState,
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = PAGE_GUTTER),
+            ) {
+                items(shown, key = { it.browseId ?: it.title }) { item ->
+                    ShelfListRow(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        onLongPress = { onItemLongPress(item) },
+                        isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                     )
                 }
             }
-            items(sortedShelf.items, key = { it.browseId ?: it.title }) { item ->
-                ShelfCard(
-                    item = item,
-                    onClick = { onItemClick(item) },
-                    onLongPress = { onItemLongPress(item) },
-                    modifier = Modifier.fillMaxWidth(),
-                    isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
-                )
+        } else {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(grid.columns),
+                    state = gridState,
+                    contentPadding = contentPadding,
+                    horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+                ) {
+                    if (onNewPlaylist != null) {
+                        item(key = "leading") {
+                            NewShelfCard(
+                                icon = BitChordIcons.Plus,
+                                label = stringResource(Res.string.new_playlist),
+                                subtitle = stringResource(Res.string.saved_to_youtube_music),
+                                onClick = onNewPlaylist,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    items(shown, key = { it.browseId ?: it.title }) { item ->
+                        ShelfCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            onLongPress = { onItemLongPress(item) },
+                            modifier = Modifier.fillMaxWidth(),
+                            isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * One card of a Library shelf, as a row: the same cover at a row's size, the
+ * title, and the count it carries as its subtitle. The list is what a shelf of
+ * forty playlists is actually read in — a grid of them is four rows of covers
+ * and a lot of scrolling.
+ */
+@Composable
+private fun ShelfListRow(
+    item: ShelfItem,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+    isPinned: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .contextClick(onLongPress)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            val art = item.thumbnailUrl
+            if (!art.isNullOrBlank()) {
+                AsyncImage(
+                    model = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val subtitle = localizeCardSubtitle(item.subtitle)
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (isPinned) {
+            Icon(
+                imageVector = BitChordIcons.Pin,
+                contentDescription = stringResource(Res.string.pinned),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}
+
+/**
+ * [items] narrowed to those whose title contains [query], ignoring case and
+ * the spaces around what was typed. A blank query is every card: an empty
+ * search field is not a search for nothing.
+ */
+private fun List<ShelfItem>.filterByTitle(query: String): List<ShelfItem> {
+    val needle = query.trim()
+    if (needle.isEmpty()) return this
+    return filter { it.title.contains(needle, ignoreCase = true) }
 }
 
 /**
