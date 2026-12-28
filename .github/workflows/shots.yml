@@ -11,6 +11,8 @@ jobs:
   shots:
     runs-on: windows-latest
     timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,8 +32,18 @@ jobs:
           $p = Start-Process $exe.FullName -PassThru
           if (-not $p.WaitForExit(300000)) { "TIMEOUT: app still running, stopping it"; Stop-Process $p -Force }
           Get-ChildItem C:\shots -Recurse | Select-Object FullName, Length
-      - uses: actions/upload-artifact@v4
+      # The account's artifact storage is full (0.5 GB free plan, shared with
+      # the other repos), so the shots go to a draft release instead: a draft
+      # stays off the releases page until it is published by hand, and this
+      # repo already builds that way.
+      - name: Upload the screenshots to a draft release
         if: always()
-        with:
-          name: vexa-desktop-shots
-          path: C:\shots\**\*.png
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: shots-${{ github.run_number }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Vexa screenshots" --notes "Screenshots of the built app. Not a build, not published."
+          shopt -s nullglob
+          for f in /c/shots/*.png; do gh release upload "$TAG" "$f" --clobber; done
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
